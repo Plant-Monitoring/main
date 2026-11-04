@@ -1,8 +1,10 @@
-# Full stack for Ubuntu / Linux only (API + GUI in containers).
+# Full stack: API + web UI (any OS) + Tkinter GUI (Linux/X11 only).
 # This file lives in docker/, so the build context ".." points to the repo root.
 # Run from the repository root:
 #   xhost +local:docker
 #   docker compose -f docker/docker-compose.ubuntu.yml up --build
+# Web UI only (works on Windows/macOS too):
+#   docker compose -f docker/docker-compose.ubuntu.yml up --build api web
 services:
   api:
     build:
@@ -32,3 +34,25 @@ services:
     #   - "/dev/ttyUSB0:/dev/ttyUSB0"
     depends_on:
       - api
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+    ports:
+      - "8080:8080"
+    environment:
+      - PLANT_API_URL=http://api:8000
+    volumes:
+      - web-data:/data
+    # STM32 sensor over USB (uncomment + set the right device):
+    # environment:
+    #   - PLANT_SERIAL_PORT=/dev/ttyUSB0
+    # devices:
+    #   - "/dev/ttyUSB0:/dev/ttyUSB0"
+    restart: unless-stopped
+    depends_on:
+      - api
+
+volumes:
+  web-data:

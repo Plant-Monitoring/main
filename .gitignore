@@ -10,3 +10,5 @@ __pycache__/
 !plants_data.json
 __pycache__/
 ui/plants_data.json
+
+web/data/

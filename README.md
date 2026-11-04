@@ -64,7 +64,8 @@ Sistem je zasnovan modularno in je razdeljen na naslednje komponente.
 - grafični prikaz časovnih serij,
 - prikaz povprečnih vrednosti in trendov,
 - interpretacija rezultatov za uporabnika,
-- namizni vmesnik (Tkinter) s svetlo in temno temo.
+- namizni vmesnik (Tkinter) s svetlo in temno temo,
+- spletni vmesnik s 3D pogledom prostora (NiceGUI + Three.js/WebGL).
 
 ### 4. Integracija sistema
 
@@ -82,7 +83,8 @@ Sistem je zasnovan modularno in je razdeljen na naslednje komponente.
 
 ## Tehnologije
 
-- Python (Tkinter, FastAPI, TensorFlow/Keras, Pillow),
+- Python (Tkinter, NiceGUI, FastAPI, TensorFlow/Keras, PyTorch, Pillow),
+- Three.js (WebGL) za 3D prikaz v brskalniku,
 - STM32 za zajem svetlobnih podatkov,
 - Docker in docker-compose za kontejnerizacijo,
 - GitHub Actions za CI/CD.
@@ -107,11 +109,46 @@ Zagon zalednega strežnika (API):
 python API/api.py
 ```
 
+Zagon spletnega vmesnika s 3D pogledom (http://localhost:8080):
+
+```
+pip install -r docker/requirements-web.txt
+python -m web.main
+```
+
 Zagon prek Dockerja:
 
 ```bash
 docker compose -f docker/docker-compose.ubuntu.yml up
 ```
+
+## Spletni vmesnik s 3D pogledom
+
+Mapa `web/` vsebuje spletni vmesnik, napisan v celoti v Pythonu (NiceGUI). 3D prizor se izriše v brskalniku z WebGL (Three.js), zato deluje na Windows, macOS, Linuxu in telefonu brez X11.
+
+Funkcionalnosti:
+
+- **3D prostor** z oknom, mizo, polico in kavčem; rastlino lahko premikamo z vlečenjem ali dvoklikom na tla, mizo ali okensko polico.
+- **Simulacija svetlobe**: položaj sonca za Maribor glede na uro in datum, oblačnost, svetlobni snop skozi okno, sence in toplotni zemljevid osvetljenosti (lux) po prostoru.
+- **Osvetljenost na rastlini**: neposredna sončna svetloba, difuzna svetloba neba skozi okno, odbita svetloba in stropna luč; dnevni profil in DLI.
+- **Temperatura, vlaga tal, zalivanje in rezervoar** z animacijo zalivanja, samodejnim zalivanjem in opozorilom ob nizkem nivoju vode.
+- **Urejevalnik položajev**: shranjevanje položajev in primerjava (svetloba, temperatura, vlaga) z oceno najboljšega položaja za izbrano vrsto rastline.
+- **ML**: napoved rasti in barve prek obstoječega `/growth` endpointa (vhodni podatki se izračunajo iz simulacije za trenutni položaj) ter preverjanje zdravja s fotografijo prek `/api/detect`; napoved lahko prikažemo neposredno na 3D modelu.
+- **Zaznavanje premika** rastline in uvoz svetlobnih podatkov (`.bin`, `.npz`).
+
+Konfiguracija (okoljske spremenljivke):
+
+| Spremenljivka | Privzeto | Opis |
+|---|---|---|
+| `PLANT_API_URL` | `http://localhost:5000` | naslov FastAPI strežnika |
+| `PLANT_SERIAL_PORT` | (prazno) | serijska vrata STM32, npr. `/dev/ttyUSB0` ali `COM3` |
+| `PLANT_SERIAL_BAUD` | `115200` | hitrost serijske povezave |
+| `PLANT_WEB_PORT` | `8080` | vrata spletnega vmesnika |
+| `PLANT_DATA_DIR` | `web/data` | mapa za shranjeno stanje |
+
+STM32 pošilja eno meritev na vrstico, npr. `lux=812.4,temp=22.1,moisture=64` ali `812.4,22.1,64`. Brez senzorja vmesnik uporablja simulirane vrednosti.
+
+Testi: `pytest web/tests`
 
 ## Upravljanje različic (struktura Git)
 
@@ -130,6 +167,7 @@ Projekt je zaključen. Implementirane in integrirane so vse ključne komponente 
 - analiza višine in zdravstvenega stanja rastlin (model EfficientNetB0),
 - napoved rasti in barve ter priporočilni sistem,
 - zaledni del (FastAPI) in namizni grafični vmesnik (Tkinter) s svetlo in temno temo,
+- spletni vmesnik s 3D pogledom (NiceGUI, WebGL),
 - kontejnerizacija (Docker) in samodejni potek CI/CD (GitHub Actions).
 
 ## Avtorji
