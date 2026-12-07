@@ -17,6 +17,8 @@
 </p>
 # Sistem za spremljanje in analizo svetlobnih razmer za zdravje rastlin
 
+> **Razvojna veja (`develop`).** To je aktivna razvojna oziroma integracijska veja. Funkcijske veje (`feature/*`) se združujejo sem in se po preverjanju izdajo v vejo `main`.
+
 ## Pregled projekta
 
 Projekt obravnava razvoj integriranega sistema za spremljanje, analizo in interpretacijo svetlobnih pogojev, ki vplivajo na rast in fiziološko stanje rastlin.
@@ -92,6 +94,7 @@ Sistem je zasnovan modularno in je razdeljen na naslednje komponente.
 ```bash
 git clone https://github.com/Plant-Monitoring/main.git
 cd main
+git checkout develop
 ```
 
 Zagon grafičnega vmesnika:
@@ -125,15 +128,21 @@ docker compose -f docker/docker-compose.ubuntu.yml up
 
 ## Upravljanje različic (struktura Git)
 
-Projekt uporablja strukturiran razvojni model:
+Projekt uporablja strukturiran razvojni model (GitFlow):
 
 - `main` – stabilna, preverjena različica,
-- `develop` – aktivna razvojna veja,
+- `develop` – aktivna razvojna veja (ta veja),
 - `feature/*` – implementacija posameznih funkcionalnosti.
+
+## Razvojni potek
+
+1. Nova funkcionalnost se razvija v svoji veji `feature/*`, ki izhaja iz veje `develop`.
+2. Ko je funkcionalnost dokončana, se združi nazaj v vejo `develop`.
+3. Po preverjanju (CI: lint in gradnja slik) se veja `develop` združi v vejo `main`.
 
 ## Trenutno stanje
 
-Projekt je zaključen. Implementirane in integrirane so vse ključne komponente sistema:
+Projekt je zaključen. V veji `develop` so integrirane vse ključne komponente sistema:
 
 - zajem svetlobnih podatkov s senzorji STM32,
 - predobdelava in analiza svetlobnih razmer,
