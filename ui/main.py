@@ -30,6 +30,7 @@ from pages.detection import DetectionPage
 from pages.recommendation import RecommendationSystemPage
 from pages.growth import GrowthPage
 from pages.settings import SettingsPage
+from pages.soba3d import Soba3DPage
 
 # Navigation
 NAV_ORDER = [
@@ -40,6 +41,7 @@ NAV_ORDER = [
     ("💡", "Recommendation"),
     ("📈", "Growth"),
     ("⚙", "Settings"),
+    ("🏠", "3D Room"),
 ]
 PAGE_CLASSES = {
     "Dashboard":      DashboardPage,
@@ -49,6 +51,7 @@ PAGE_CLASSES = {
     "Recommendation": RecommendationSystemPage,
     "Growth":         GrowthPage,
     "Settings":       SettingsPage,
+    "3D Room":        Soba3DPage,
 }
 
 

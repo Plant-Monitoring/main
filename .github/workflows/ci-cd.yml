@@ -9,6 +9,7 @@ on:
 env:
   API_IMAGE: plant-monitor-api
   GUI_IMAGE: plant-monitor-gui
+  WEB_IMAGE: plant-monitor-web
 
 jobs:
   # LINT — runs on every push and pull request
@@ -35,13 +36,30 @@ jobs:
         run: black --check --diff .
         continue-on-error: true
 
+  # TEST — unit tests for the web app's simulation core
+  test-web:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r docker/requirements-web.txt pytest
+
+      - name: Run tests
+        run: pytest -q web/tests
+
   # BUILD IMAGES — proves both Docker images build (every push and PR). No push.
   build-images:
-    needs: lint
+    needs: [lint, test-web]
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [api, gui]
+        service: [api, gui, web]
     steps:
       - uses: actions/checkout@v4
 
@@ -69,7 +87,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        service: [api, gui]
+        service: [api, gui, web]
     steps:
       - uses: actions/checkout@v4
 
@@ -90,5 +108,5 @@ jobs:
           file: ./docker/Dockerfile.${{ matrix.service }}
           push: true
           tags: |
-            ghcr.io/plant-monitoring/${{ matrix.service == 'api' && env.API_IMAGE || env.GUI_IMAGE }}:latest
-            ghcr.io/plant-monitoring/${{ matrix.service == 'api' && env.API_IMAGE || env.GUI_IMAGE }}:${{ github.sha }}
+            ghcr.io/plant-monitoring/${{ matrix.service == 'api' && env.API_IMAGE || matrix.service == 'web' && env.WEB_IMAGE || env.GUI_IMAGE }}:latest
+            ghcr.io/plant-monitoring/${{ matrix.service == 'api' && env.API_IMAGE || matrix.service == 'web' && env.WEB_IMAGE || env.GUI_IMAGE }}:${{ github.sha }}
