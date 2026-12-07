@@ -1,0 +1,19 @@
+# 3D modeli za 3D sobo
+
+Stran **3D Room** naloži modele iz te mape. Če datoteke ni, se uporabi vgrajen (proceduralni) model z enakimi imeni delov, zato aplikacija deluje tudi brez njih.
+
+| Datoteka | Model | Kje stoji | Obvezna imena delov |
+|---|---|---|---|
+| `loncek.glb` | lonček z rastlino | na klubski mizici | `Listi` (skupina ali objekt z vsemi listi) |
+| `datalogger.glb` | DataLogger | na klubski mizici | `LED` |
+| `zalivalka.glb` | zalivalka | na tleh ob mizici | – |
+| `monitor.glb` | monitor | na pisalni mizi | `Ekran` |
+
+## Izvoz iz Blenderja
+
+1. Poimenujte dele v Outlinerju (dvoklik na ime), npr. `Listi`, `Ekran`, `LED`.
+2. Deli, ki jih aplikacija spreminja, naj imajo svoj material (listi, ekran, LED).
+3. File > Export > glTF 2.0: format **glTF Binary (.glb)**, Include: *Selected Objects* (ali celoten model), Transform: *+Y Up*, Data > Mesh: *Apply Modifiers*.
+4. Datoteko shranite sem z imenom iz tabele.
+
+Velikost ni pomembna: nalagalnik model samodejno pomanjša/poveča na pravo višino in ga postavi z dnom na podlago.
