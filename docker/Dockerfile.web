@@ -1,0 +1,18 @@
+# ---- Web UI image (NiceGUI + Three.js/WebGL 3D view) ----
+# Cross-platform: open http://localhost:8080 in any browser, no X11 needed.
+FROM python:3.11-slim
+
+WORKDIR /app
+COPY docker/requirements-web.txt .
+RUN pip install --no-cache-dir -r requirements-web.txt
+
+COPY web/ ./web/
+COPY database/ ./database/
+
+ENV PLANT_API_URL=http://api:8000 \
+    PLANT_DATA_DIR=/data \
+    PLANT_WEB_PORT=8080
+VOLUME /data
+EXPOSE 8080
+
+CMD ["python", "-m", "web.main"]

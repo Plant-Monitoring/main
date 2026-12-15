@@ -7,6 +7,7 @@ from .theme import (
     BG_MAIN, BG_CARD, BG_CARD2, BG_GLASS, ACCENT, ACCENT2, BLUE, BLUE2, RED, YELLOW,
     PURPLE, TEXT_PRI, TEXT_SEC, TEXT_MUT, BORDER2, ON_ACCENT, bind_tree, hover, BasePage
 )
+from soba3d.stanje import stanje
 from models.detection import (
     API_URL,
     api_detect,
@@ -179,6 +180,9 @@ class DetectionPage(BasePage):
             bind_tree(re_btn, "<Button-1>", lambda e: self._run_analysis())
             hover(re_btn, BG_GLASS, BG_CARD2)
             return
+
+        # Rezultat pošljemo tudi 3D sobi (rastlina in značka v sceni)
+        stanje.oddaj("detekcija", result)
 
         cnn_info = result.get("_cnn_info", {})
         if cnn_info:
