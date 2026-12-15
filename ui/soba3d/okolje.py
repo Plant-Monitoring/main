@@ -81,7 +81,7 @@ def _tla():
             dolzina = min(nakljucno.uniform(1.0, 2.4), GLOBINA_SOBE / 2 - z)
             barva = nakljucno.choice(b.LES)
             deska = kvader(f"Deska_{vrsta}", sirina_deske - 0.008, 0.01, dolzina - 0.008,
-                           material(barva, hrapavost=0.65), (x, 0.005, z + dolzina / 2), senca=False)
+                           material(barva, hrapavost=0.55), (x, 0.005, z + dolzina / 2), senca=False)
             tla.add(deska)
             z += dolzina
     return tla
@@ -126,8 +126,8 @@ def _stene():
     strop.cast_shadow = True
     stene.add(strop)
 
-    # Sprednja stena je v celoti steklena (izhod na teraso in vrt)
-    stene.add(_steklena_stena())
+    # Sprednja stena: polna dela levo in desno, steklena vrata na teraso na sredini
+    stene.add(_sprednja_stena(stena_mat))
 
     # Črne talne letvice
     stene.add(kvader("LetvicaZadaj", SIRINA_SOBE, 0.12, 0.03, crna, (0, 0.06, ZADNJA_STENA_Z + 0.015), senca=False))
@@ -149,25 +149,35 @@ def _stene():
     return stene
 
 
-def _steklena_stena():
-    """Steklena stena od tal do stropa s črnimi okvirji in drsnimi vrati."""
-    z = GLOBINA_SOBE / 2
-    stena = skupina("SteklenaStena", (0, 0, z))
-    crna = material(b.CRNA, hrapavost=0.45)
+SIRINA_VRAT = 2.2  # steklena drsna vrata na sredini sprednje stene
 
-    # Prosojno steklo (ne meče senc, da sonce sveti v sobo)
+
+def _sprednja_stena(stena_mat):
+    """Sprednja stena: polna dela levo in desno, na sredini steklena drsna vrata do stropa."""
+    z = GLOBINA_SOBE / 2
+    stena = skupina("SprednjaStena", (0, 0, z + 0.05))
+    crna = material(b.CRNA, hrapavost=0.45)
+    pol_s, pol_v = SIRINA_SOBE / 2, SIRINA_VRAT / 2
+
+    # Polna dela stene (mečeta senco; prosojnost za pogled ureja prosojne_stene.py)
+    sirina_dela = pol_s - pol_v
+    for ime, x in (("SprednjaStenaLevo", -pol_s + sirina_dela / 2), ("SprednjaStenaDesno", pol_s - sirina_dela / 2)):
+        stena.add(kvader(ime, sirina_dela, VISINA_STEN, 0.1, stena_mat, (x, VISINA_STEN / 2, 0)))
+    for ime, x in (("LetvicaSpredajLevo", -pol_s + sirina_dela / 2), ("LetvicaSpredajDesno", pol_s - sirina_dela / 2)):
+        stena.add(kvader(ime, sirina_dela, 0.12, 0.03, crna, (x, 0.06, -0.065), senca=False))
+
+    # Steklena vrata: prosojno steklo (ne meče senc, da sonce sveti v sobo)
     steklo_mat = gfx.MeshBasicMaterial(color="#22343A", opacity=0.08, alpha_mode="blend", depth_write=False)
-    steklo = gfx.Mesh(gfx.box_geometry(SIRINA_SOBE, VISINA_STEN - 0.08, 0.015), steklo_mat, name="SteklenaPlosca")
+    steklo = gfx.Mesh(gfx.box_geometry(SIRINA_VRAT, VISINA_STEN - 0.08, 0.015), steklo_mat, name="SteklenaPlosca")
     steklo.local.position = (0, VISINA_STEN / 2, 0)
     stena.add(steklo)
 
-    # Okvir: zgornji in spodnji profil ter navpični stebrički
-    stena.add(kvader("ProfilZgoraj", SIRINA_SOBE + 0.1, 0.08, 0.08, crna, (0, VISINA_STEN - 0.04, 0)))
-    stena.add(kvader("ProfilSpodaj", SIRINA_SOBE + 0.1, 0.05, 0.08, crna, (0, 0.025, 0)))
-    for i, x in enumerate((-SIRINA_SOBE / 2, -1.0, 1.0, SIRINA_SOBE / 2)):
-        stena.add(kvader(f"Stebricek_{i}", 0.06, VISINA_STEN, 0.08, crna, (x, VISINA_STEN / 2, 0)))
-    # Ročaj drsnih vrat (srednji del)
-    stena.add(kvader("Rocaj", 0.025, 0.5, 0.04, kovina(b.ZLATA), (0.85, 1.05, -0.05)))
+    # Okvir vrat: zgornji in spodnji profil, stebrički, ročaj
+    stena.add(kvader("ProfilZgoraj", SIRINA_VRAT + 0.1, 0.08, 0.12, crna, (0, VISINA_STEN - 0.04, 0)))
+    stena.add(kvader("ProfilSpodaj", SIRINA_VRAT + 0.1, 0.05, 0.12, crna, (0, 0.025, 0)))
+    for i, x in enumerate((-pol_v, 0.0, pol_v)):
+        stena.add(kvader(f"Stebricek_{i}", 0.06, VISINA_STEN, 0.12, crna, (x, VISINA_STEN / 2, 0)))
+    stena.add(kvader("Rocaj", 0.025, 0.5, 0.04, kovina(b.ZLATA), (-0.15, 1.05, -0.08)))
     stena.add(kvader("RobSpredaj", SIRINA_SOBE + 0.2, 0.06, 0.14, crna, (0.05, VISINA_STEN + 0.03, 0)))
     return stena
 

@@ -18,6 +18,7 @@ from .nebo import Nebo
 from .okolje import ustvari_sobo
 from .orbita import OrbitaKamere
 from .postavitev import postavi_modele
+from .prosojne_stene import nastavi_prosojno_steno
 from .soncni_cikel import SoncniCikel
 
 ZACETNA_POZICIJA_KAMERE = (1.6, 5.0, 7.4)
@@ -65,6 +66,9 @@ class Scena3D:
         self.orbita = OrbitaKamere(self.kamera, ZACETNA_POZICIJA_KAMERE, TOCKA_POGLEDA)
         self.kamera_privzeta = True
         self.ponastavi_kamero()
+
+        # Sprednja stena ob vratih je prosojna za pogled (svetloba skozi njo ne gre)
+        nastavi_prosojno_steno(self.soba)
 
         # Dan in noč po slovenskem času
         self.cikel = SoncniCikel(self)

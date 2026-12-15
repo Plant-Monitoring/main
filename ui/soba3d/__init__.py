@@ -4,7 +4,8 @@ Moduli:
     stanje        – skupni dogodki med deli aplikacije (detekcija, MQTT, interakcija)
     barve         – barvna paleta sobe (bordo, bež, črna, olivna)
     geometrija    – pomožne funkcije za osnovna telesa in materiale
-    okolje        – soba s pohištvom (3 stene + steklena stena proti terasi)
+    okolje        – soba s pohištvom (sprednja stena s steklenimi vrati na teraso)
+    prosojne_stene – sprednja stena ob vratih je prosojna za pogled, svetloba skozi njo ne gre
     dvorisce      – trata, terasa, pot, grede, grmovje in drevesa okoli hiše
     nebo          – barva neba, sonce, luna in zvezde
     modeli_rezervni – proceduralni modeli, kadar .glb datoteka še ne obstaja
