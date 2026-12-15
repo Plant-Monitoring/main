@@ -9,6 +9,13 @@ Stran **3D Room** naloži modele iz te mape. Če datoteke ni, se uporabi vgrajen
 | `zalivalka.glb` | zalivalka | na tleh ob mizici | – |
 | `monitor.glb` | monitor | na pisalni mizi | `Ekran` |
 
+## Že dodani modeli
+
+- `loncek.glb` – saksija z rastlino (vir: `viri/saksija.blend`)
+- `zalivalka.glb` – zalivalka (vir: `viri/zalivalka.blend`)
+
+Oba sta pretvorjena s skripto `izvozi_iz_blenderja.py` (`pip install bpy`, nato `python izvozi_iz_blenderja.py` v tej mapi). Ko spremenite `.blend`, skripto zaženite znova.
+
 ## Izvoz iz Blenderja
 
 1. Poimenujte dele v Outlinerju (dvoklik na ime), npr. `Listi`, `Ekran`, `LED`.

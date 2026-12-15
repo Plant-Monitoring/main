@@ -26,9 +26,9 @@ class OpisModela:
 
 
 MODELI = [
-    OpisModela("loncek", "loncek.glb", "mizica", (0.05, 0, 0.0), 0.0, 0.8),
+    OpisModela("loncek", "loncek.glb", "mizica", (0.05, 0, 0.0), 0.0, 0.55),
     OpisModela("datalogger", "datalogger.glb", "mizica", (-0.38, 0, 0.1), 0.35, 0.08),
-    OpisModela("zalivalka", "zalivalka.glb", "tla", (1.75, 0.03, 0.45), -2.3, 0.3),
+    OpisModela("zalivalka", "zalivalka.glb", "tla", (1.75, 0.03, 0.45), math.pi, 0.3),
     OpisModela("monitor", "monitor.glb", "pisalna_miza", (-0.05, 0, 0), math.pi / 2, 0.55),
 ]
 
