@@ -110,5 +110,6 @@ REZERVNI_MODELI = {
     "loncek": loncek_z_rastlino,
     "zalivalka": zalivalka,
     "datalogger": datalogger,
+    "zalivalni_sistem": datalogger,  # dokler ni .glb, je na mizici preprost DataLogger
     "monitor": monitor,
 }

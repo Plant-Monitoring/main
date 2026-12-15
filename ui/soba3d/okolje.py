@@ -325,9 +325,9 @@ def _talna_svetilka():
     svetilka = skupina("TalnaSvetilka", (2.7, 0, -1.55))
     zlata = kovina(b.ZLATA)
     svetilka.add(valj("Podstavek", 0.16, 0.16, 0.03, zlata, (0, 0.015, 0)))
-    svetilka.add(valj("Drog", 0.012, 0.012, 1.5, zlata, (0, 0.78, 0), segmenti=12))
+    svetilka.add(valj("Drog", 0.012, 0.012, 1.5, zlata, (0, 0.78, 0), segmenti=12, senca=False))
     svetilka.add(valj("Sencnik", 0.24, 0.16, 0.32, material(b.BEZ_SVETLA, osvetljen=False), (0, 1.6, 0), senca=False))
-    luc = skupina("LucSvetilke", (0, 1.5, 0))
+    luc = skupina("LucSvetilke", (0, 1.62, 0))  # nad drogom, v senčniku
     svetilka.add(luc)
 
     # Črna stranska mizica s svečo

@@ -20,6 +20,7 @@ from .orbita import OrbitaKamere
 from .postavitev import postavi_modele
 from .prosojne_stene import nastavi_prosojno_steno
 from .soncni_cikel import SoncniCikel
+from .zalivalni_sistem import povezi_senzor_z_lonckom
 
 ZACETNA_POZICIJA_KAMERE = (1.6, 5.0, 7.4)
 TOCKA_POGLEDA = (0.1, 0.7, -0.5)
@@ -59,6 +60,7 @@ class Scena3D:
         self.scena.add(self.dvorisce)
         self._dodaj_luci()
         self.modeli = postavi_modele(self.sidra)
+        povezi_senzor_z_lonckom(self)  # senzor vlage v zemlji lončka, kabli do škatle STM32
 
         # Kamera
         # Kamera z orbito (vrtenje, premik, približevanje kot v Blenderju)
@@ -106,12 +108,19 @@ class Scena3D:
         self.scena.add(self.polnilna.target)
 
         # Topla luč talne svetilke in stenskih svetilk (ponoči močnejše)
+        # Luči v sobi mečejo sence, zato svetloba ne gre skozi stene na vrt
         self.luc_svetilke = gfx.PointLight(b.TOPLA_LUC, intensity=2.2, distance=4.5, name="LucTalneSvetilke")
-        self.sidra["luc_svetilke"].add(self.luc_svetilke)
+        self.luc_svetilke.cast_shadow = True
+        # Luč dodamo neposredno v sceno (na svetovni položaj sidra); kot otrok
+        # skupine pohištva v pygfx ne meče senc pravilno
+        self.luc_svetilke.local.position = tuple(self.sidra["luc_svetilke"].world.position)
+        self.scena.add(self.luc_svetilke)
         self.luci_stenske = []
         for sidro in self.sidra["luci_stenske"]:
             luc = gfx.PointLight(b.TOPLA_LUC, intensity=0.0, distance=2.8, name="LucStenskeSvetilke")
-            sidro.add(luc)
+            luc.cast_shadow = True
+            luc.local.position = tuple(sidro.world.position)
+            self.scena.add(luc)
             self.luci_stenske.append(luc)
 
     # ------------------------------------------------------------ kamera

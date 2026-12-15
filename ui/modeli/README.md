@@ -5,7 +5,7 @@ Stran **3D Room** naloži modele iz te mape. Če datoteke ni, se uporabi vgrajen
 | Datoteka | Model | Kje stoji | Obvezna imena delov |
 |---|---|---|---|
 | `loncek.glb` | lonček z rastlino | na klubski mizici | `Listi` (skupina ali objekt z vsemi listi) |
-| `datalogger.glb` | DataLogger | na klubski mizici | `LED` |
+| `zalivalni_sistem.glb` | zalivalni sistem | na klubski mizici (levo) | `SenzorVlage`, `GlavaSenzorja`, `KonicaSenzorja`, `PrikljucekSenzorja` |
 | `zalivalka.glb` | zalivalka | na tleh ob mizici | – |
 | `monitor.glb` | monitor | na pisalni mizi | `Ekran` |
 
@@ -13,8 +13,9 @@ Stran **3D Room** naloži modele iz te mape. Če datoteke ni, se uporabi vgrajen
 
 - `loncek.glb` – saksija z rastlino (vir: `viri/saksija.blend`)
 - `zalivalka.glb` – zalivalka (vir: `viri/zalivalka.blend`)
+- `zalivalni_sistem.glb` – zalivalni sistem: škatla STM32, kozarec z vodo, razpršilka s črpalko in senzor vlage (vir: `viri/zalivalni_sistem.blend`); aplikacija senzor zapiči v zemljo lončka in nariše kable do škatle
 
-Oba sta pretvorjena s skripto `izvozi_iz_blenderja.py` (`pip install bpy`, nato `python izvozi_iz_blenderja.py` v tej mapi). Ko spremenite `.blend`, skripto zaženite znova.
+Vsi so pretvorjeni s skripto `izvozi_iz_blenderja.py` (`pip install bpy`, nato `python izvozi_iz_blenderja.py` v tej mapi). Ko spremenite `.blend`, skripto zaženite znova.
 
 ## Izvoz iz Blenderja
 

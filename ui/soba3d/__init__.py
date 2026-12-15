@@ -11,6 +11,7 @@ Moduli:
     modeli_rezervni – proceduralni modeli, kadar .glb datoteka še ne obstaja
     nalagalnik    – nalaganje .glb modelov in iskanje delov po imenih
     postavitev    – postavitev modelov na pohištvo (hierarhija)
+    zalivalni_sistem – senzor vlage zapičen v zemljo lončka, kabli do škatle STM32
     detekcija3d   – prikaz rezultata /api/detect na rastlini
     soncni_cikel  – dan in noč po slovenskem času: položaj sonca, luči, nebo, sončni žarki
     orbita        – orbitalna kamera kot v Blenderju (vrtenje, premik, približevanje)
