@@ -133,6 +133,10 @@ class Soba3DPage(BasePage):
         tk.Label(kartica_cas, text="Drag the slider to pick an hour.", font=self.f_small,
                  bg=BG_CARD, fg=TEXT_MUT, anchor="w").pack(fill="x")
 
+        # Ročna jakost svetlobe: sonce in svetila v sobi (0–200 %)
+        self.lbl_jakost_sonca = self._drsnik_jakosti(kartica_cas, "Sunlight", lambda v: self._nastavi_jakost(sonce=v))
+        self.lbl_jakost_luci = self._drsnik_jakosti(kartica_cas, "Room lamps", lambda v: self._nastavi_jakost(luci=v))
+
         # Kartica: pogled
         tk.Frame(plosca, bg=BG_MAIN, height=12).pack()
         self._section_header(plosca, "View", TEAL)
@@ -149,15 +153,46 @@ class Soba3DPage(BasePage):
         gumb_kamera.pack(side="left", expand=True, fill="x")
         gumb_kamera.bind("<Button-1>", lambda e: self._ponastavi_pogled())
 
-        tk.Label(kartica_pogled, text="Drag: rotate · Shift/right-drag: pan · Wheel: zoom",
+        # Približevanje z gumbi (deluje tudi brez kolesca)
+        vrsta_zoom = tk.Frame(kartica_pogled, bg=BG_CARD)
+        vrsta_zoom.pack(fill="x", pady=(8, 0))
+        for besedilo, koraki in (("−  Zoom out", -2), ("+  Zoom in", 2)):
+            gumb = tk.Label(vrsta_zoom, text=besedilo, font=self.f_label, bg=BG_GLASS, fg=TEXT_SEC,
+                            padx=6, pady=5, cursor="hand2")
+            gumb.pack(side="left", expand=True, fill="x", padx=(0, 4))
+            gumb.bind("<Button-1>", lambda e, k=koraki: self._ob_kolescku(k))
+
+        tk.Label(kartica_pogled, text="Drag: rotate · Shift/right-drag: pan · Scroll or +/−: zoom",
                  font=self.f_small, bg=BG_CARD, fg=TEXT_MUT, wraplength=210, justify="left",
                  anchor="w").pack(fill="x", pady=(8, 0))
         self.lbl_modeli = tk.Label(kartica_pogled, text="", font=self.f_small, bg=BG_CARD,
-                                   fg=TEXT_SEC, justify="left", anchor="w")
+                                   fg=TEXT_MUT, wraplength=210, justify="left", anchor="w")
         self.lbl_modeli.pack(fill="x", pady=(6, 0))
-        self.lbl_naprava = tk.Label(kartica_pogled, text="", font=self.f_small, bg=BG_CARD,
-                                    fg=TEXT_MUT, wraplength=210, justify="left", anchor="w")
-        self.lbl_naprava.pack(fill="x", pady=(4, 0))
+
+    # ------------------------------------------------------------ pomožni gradniki
+    def _drsnik_jakosti(self, starsevski, ime, ukaz):
+        """Napis z odstotkom in drsnik 0–200 % za jakost svetlobe."""
+        napis = tk.Label(starsevski, text=f"{ime}: 100 %", font=self.f_small, bg=BG_CARD,
+                         fg=TEXT_SEC, anchor="w")
+        napis.pack(fill="x", pady=(8, 0))
+        drsnik = tk.Scale(starsevski, from_=0, to=200, resolution=5, orient="horizontal", showvalue=False,
+                          bg=ACCENT, fg=TEXT_SEC, troughcolor=BG_GLASS, highlightthickness=0, bd=0,
+                          sliderrelief="flat", activebackground=TEAL, width=10, sliderlength=18,
+                          command=lambda v: (napis.config(text=f"{ime}: {int(float(v))} %"), ukaz(float(v) / 100)))
+        drsnik.set(100)
+        drsnik.pack(fill="x")
+        return napis
+
+    def _nastavi_jakost(self, sonce=None, luci=None):
+        if self.scena:
+            self.scena.cikel.nastavi_jakost(sonce=sonce, luci=luci)
+        else:
+            # Scena še ni ustvarjena: vrednost shranimo in uporabimo ob nastanku
+            self._cakajoca_jakost = getattr(self, "_cakajoca_jakost", {})
+            if sonce is not None:
+                self._cakajoca_jakost["sonce"] = sonce
+            if luci is not None:
+                self._cakajoca_jakost["luci"] = luci
 
     # ------------------------------------------------------------ dan in noč, pogled
     def _nastavi_nacin(self, nacin):
@@ -210,6 +245,19 @@ class Soba3DPage(BasePage):
         p.bind("<Button-4>", lambda e: self._ob_kolescku(1))
         p.bind("<Button-5>", lambda e: self._ob_kolescku(-1))
         p.bind("<Double-Button-1>", lambda e: self._ponastavi_pogled())
+        # Tk 9 na macOS pošilja drsenje z dvema prstoma na sledilni ploščici kot <TouchpadScroll>
+        try:
+            p.bind("<TouchpadScroll>", self._ob_sledilni_ploscici)
+        except tk.TclError:
+            pass  # Tk 8.6 tega dogodka ne pozna; tam deluje <MouseWheel>
+
+    def _ob_sledilni_ploscici(self, dogodek):
+        try:
+            _, dy = self.tk.call("tk::PreciseScrollDeltas", dogodek.delta)
+        except tk.TclError:
+            return
+        if dy:
+            self._ob_kolescku(float(dy) / 40.0)
 
     def _ob_pritisku(self, dogodek):
         self._zadnja_miska = (dogodek.x, dogodek.y)
@@ -242,11 +290,8 @@ class Soba3DPage(BasePage):
         self.lbl_povzetek.config(text=rezultat.get("summary", ""), fg=TEXT_SEC)
 
     def _posodobi_opis_modelov(self):
-        vrstice = ["Models:"]
-        for ime, (_, vir) in self.scena.modeli.items():
-            vrstice.append(f"  • {ime}: {'Blender .glb' if vir == 'glb' else 'built-in'}")
-        self.lbl_modeli.config(text="\n".join(vrstice))
-        self.lbl_naprava.config(text=f"GPU: {self.scena.opis_naprave()}")
+        opisi = [f"{ime} ({'.glb' if vir == 'glb' else 'built-in'})" for ime, (_, vir) in self.scena.modeli.items()]
+        self.lbl_modeli.config(text="Models: " + ", ".join(opisi) + f"\nGPU: {self.scena.opis_naprave()}")
 
     # ------------------------------------------------------------ detekcija
     def _izberi_sliko(self):
@@ -286,6 +331,9 @@ class Soba3DPage(BasePage):
             self.prikaz_detekcije = PrikazDetekcije(self.scena)
             self._posodobi_opis_modelov()
             self._oznaci_nacin()
+            cakajoca = getattr(self, "_cakajoca_jakost", {})
+            if cakajoca:
+                self.scena.cikel.nastavi_jakost(**cakajoca)
         except Exception as napaka:
             self._napaka_3d = str(napaka)
             self.pogled.config(

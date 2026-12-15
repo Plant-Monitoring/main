@@ -123,6 +123,9 @@ class SoncniCikel:
         self._do_osvezitve = 0.0
         self.visina = 0.0
         self.azimut = 0.0
+        # Ročna nastavitev jakosti (1.0 = 100 %), drsnika na strani 3D Room
+        self.jakost_sonca = 1.0
+        self.jakost_luci = 1.0
 
         steklo = najdi_del(scena3d.soba, "Steklo")
         self.steklo_mat = steklo.material if steklo else None
@@ -142,6 +145,15 @@ class SoncniCikel:
         polnoc = zdaj_v_sloveniji().replace(hour=0, minute=0, second=0, microsecond=0)
         self.simuliran_cas = polnoc + timedelta(hours=float(ura))
         self.posodobi(0.0, vsili=True)
+
+    def nastavi_jakost(self, sonce=None, luci=None):
+        """Ročna jakost sončne svetlobe in svetil v sobi (0.0–2.0)."""
+        if sonce is not None:
+            self.jakost_sonca = float(sonce)
+        if luci is not None:
+            self.jakost_luci = float(luci)
+        self._uporabi_svetlobo()
+        self.s.potrebuje_izris = True
 
     def tece(self):
         """Ali se scena zaradi časa nenehno spreminja (potrebno sprotno izrisovanje)."""
@@ -178,26 +190,26 @@ class SoncniCikel:
         s.sonce.local.position = tuple(cilj + smer * 30)
         nizko = 1 - _gladko(5, 30, self.visina)  # nizko sonce je bolj oranžno
         s.sonce.color = _mesaj("#FFF4E2", "#FFB26A", nizko)
-        s.sonce.intensity = 4.6 * dan
-        s.sonce.visible = dan > 0.001
+        s.sonce.intensity = 4.6 * dan * self.jakost_sonca
+        s.sonce.visible = dan > 0.001 and self.jakost_sonca > 0.001
 
         # Luna in ambientna luč
         s.luna.intensity = 0.45 * noc
         s.ambientna.color = _mesaj("#6F82B4", "#FFF1E0", dan)
-        s.ambientna.intensity = 0.2 + 0.34 * dan
-        s.polnilna.intensity = 0.06 + 0.29 * dan
+        s.ambientna.intensity = 0.2 + 0.34 * dan * min(self.jakost_sonca, 1.5)
+        s.polnilna.intensity = (0.06 + 0.29 * dan) * min(self.jakost_sonca, 1.5)
 
         # Svetila se ponoči prižgejo
-        s.luc_svetilke.intensity = 0.6 + 3.4 * noc
+        s.luc_svetilke.intensity = (0.6 + 3.4 * noc) * self.jakost_luci
         for luc in s.luci_stenske:
-            luc.intensity = 1.6 * noc
+            luc.intensity = (0.4 + 1.2 * noc) * self.jakost_luci
 
         # Nebo (ozadje, sonce, luna, zvezde) in barva neba v oknu
         s.nebo.posodobi(smer, self.visina)
         if self.steklo_mat is not None:
             self.steklo_mat.color = barva_neba(self.visina)
 
-        self._posodobi_zarke(smer, dan)
+        self._posodobi_zarke(smer, dan * min(self.jakost_sonca, 1.5))
 
     # ------------------------------------------------ sončni žarki
     def _ustvari_zarke(self):
