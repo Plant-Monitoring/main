@@ -360,11 +360,11 @@ def _preproga():
 
 
 def _klubska_mizica():
-    """Črna marmorna mizica z zlatimi nogami. Vrne mizico in sidro na vrhu."""
-    sirina, globina, visina = 1.15, 0.65, 0.45
+    """Svetla marmorna mizica z zlatimi nogami. Vrne mizico in sidro na vrhu."""
+    sirina, globina, visina = 1.3, 0.7, 0.45
     mizica = skupina("KlubskaMizica", (0.75, 0, -0.15))
-    mizica.add(kvader("Plosca", sirina, 0.04, globina, material(b.CRNA_MARMOR, hrapavost=0.2, kovinskost=0.1), (0, visina, 0)))
-    mizica.add(kvader("SpodnjaPolica", sirina - 0.12, 0.02, globina - 0.12, material(b.CRNA, hrapavost=0.4), (0, 0.12, 0)))
+    mizica.add(kvader("Plosca", sirina, 0.04, globina, material(b.MARMOR_SVETEL, hrapavost=0.25, kovinskost=0.05), (0, visina, 0)))
+    mizica.add(kvader("SpodnjaPolica", sirina - 0.12, 0.02, globina - 0.12, material(b.MARMOR_SVETEL_TEMNI, hrapavost=0.4), (0, 0.12, 0)))
     for i, (x, z) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
         mizica.add(valj(f"Noga_{i}", 0.014, 0.014, visina, kovina(b.ZLATA),
                         (x * (sirina / 2 - 0.06), visina / 2, z * (globina / 2 - 0.06)), segmenti=12))

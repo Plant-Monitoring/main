@@ -19,6 +19,10 @@ OLIVNA = "#6B7536"
 OLIVNA_TEMNA = "#4F5726"
 OLIVNA_SVETLA = "#8C9650"
 
+# Svetel bež marmor za klubsko mizico (da so predmeti na njej dobro vidni)
+MARMOR_SVETEL = "#E8DDC8"
+MARMOR_SVETEL_TEMNI = "#D6C8AE"
+
 # Zlati poudarki – noge pohištva, okvir slike, drog za zavese
 ZLATA = "#B08D45"
 

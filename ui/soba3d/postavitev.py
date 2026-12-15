@@ -1,9 +1,8 @@
 """Postavitev 3D modelov v sobo.
 
 Vsak model je otrok sidra na pohištvu (hierarhija scene):
-    KlubskaMizica -> Sidro_mizica -> LoncekZRastlino, DataLogger
+    KlubskaMizica -> Sidro_mizica -> LoncekZRastlino, DataLogger, Zalivalka
     PisalnaMiza   -> Sidro_pisalna_miza -> Monitor
-    Soba          -> Sidro_tla -> Zalivalka
 Če premaknemo mizico, se z njo premaknejo tudi modeli na njej.
 """
 
@@ -26,9 +25,9 @@ class OpisModela:
 
 
 MODELI = [
-    OpisModela("loncek", "loncek.glb", "mizica", (0.05, 0, 0.0), 0.0, 0.55),
-    OpisModela("datalogger", "datalogger.glb", "mizica", (-0.38, 0, 0.1), 0.35, 0.08),
-    OpisModela("zalivalka", "zalivalka.glb", "tla", (1.75, 0.03, 0.45), math.pi, 0.3),
+    OpisModela("loncek", "loncek.glb", "mizica", (-0.05, 0, -0.02), 0.0, 0.55),
+    OpisModela("datalogger", "datalogger.glb", "mizica", (-0.47, 0, 0.12), 0.35, 0.08),
+    OpisModela("zalivalka", "zalivalka.glb", "mizica", (0.38, 0, 0.06), 0.0, 0.22),
     OpisModela("monitor", "monitor.glb", "pisalna_miza", (-0.05, 0, 0), math.pi / 2, 0.55),
 ]
 
