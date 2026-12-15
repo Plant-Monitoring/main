@@ -90,7 +90,7 @@ def _terasa():
     st_desk = int(GLOBINA_TERASE / sirina_deske)
     for i in range(st_desk):
         z = -GLOBINA_TERASE / 2 + sirina_deske * (i + 0.5)
-        barva = b.LES[i % len(b.LES)]
+        barva = b.LES_TERASA[i % len(b.LES_TERASA)]
         terasa.add(kvader(f"DeskaTerase_{i}", SIRINA_SOBE + 0.4, 0.04, sirina_deske - 0.012,
                           material(barva, hrapavost=0.7), (0.05, -0.05, z), senca=False))
     terasa.add(kvader("RobTerase", SIRINA_SOBE + 0.5, 0.08, 0.06, material(b.CRNA), (0.05, -0.08, GLOBINA_TERASE / 2)))

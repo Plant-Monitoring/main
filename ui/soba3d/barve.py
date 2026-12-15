@@ -22,8 +22,11 @@ OLIVNA_SVETLA = "#8C9650"
 # Zlati poudarki – noge pohištva, okvir slike, drog za zavese
 ZLATA = "#B08D45"
 
-# Temen les za tla (deske izmenično)
-LES = ("#3A2A20", "#33251C", "#45321F", "#2E211A")
+# Svetlo rjav laminat za tla v sobi (deske izmenično)
+LES = ("#B48A5E", "#A98055", "#BE9668", "#A27A50")
+
+# Temen les za zunanjo teraso
+LES_TERASA = ("#3A2A20", "#33251C", "#45321F", "#2E211A")
 
 # Svetloba skozi okno in svetila
 STEKLO = "#D6E2DF"
