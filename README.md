@@ -66,7 +66,8 @@ Sistem je zasnovan modularno in je razdeljen na naslednje komponente.
 - grafični prikaz časovnih serij,
 - prikaz povprečnih vrednosti in trendov,
 - interpretacija rezultatov za uporabnika,
-- namizni vmesnik (Tkinter) s svetlo in temno temo.
+- namizni vmesnik (Tkinter) s svetlo in temno temo,
+- interaktivna 3D soba (pygfx) s potekom dneva in noči ter modeli iz Blenderja.
 
 ### 4. Integracija sistema
 
@@ -104,15 +105,38 @@ cd ui
 python main.py
 ```
 
-3D soba (stran **3D Room** v meniju pod Settings) potrebuje pygfx:
+### 3D soba
+
+Stran **3D Room** (v meniju pod Settings) prikazuje 3D model sobe z rastlino, zalivalnim sistemom, pohištvom in dvoriščem. Potrebuje pygfx:
 
 ```bash
 pip install pygfx rendercanvas gltflib tzdata
 ```
 
-V 3D sobi: vlečenje z miško vrti sobo, Shift ali desni gumb premika pogled, kolesce približuje. Sonce in svetloba sledita pravemu času v Sloveniji (Live), Time-lapse pa prikaže 24 ur v eni minuti.
+Upravljanje pogleda (kot v Blenderju):
 
-Modele iz Blenderja shranite v `ui/modeli/` (navodila v `ui/modeli/README.md`).
+- vlečenje z levim ali srednjim gumbom miške vrti sobo,
+- Shift + vlečenje ali desni gumb premika pogled,
+- kolesce ali gumba **+** / **−** približujeta, dvoklik ali **Reset** ponastavi pogled,
+- **Auto-rotate** sobo počasi vrti.
+
+Čas in svetloba:
+
+- **Live (SI)** – sonce sledi pravemu času v Sloveniji (Maribor), podnevi sončni žarki skozi okno, ponoči se prižgejo svetila v sobi,
+- **Time-lapse** – 24 ur v eni minuti,
+- z drsnikom izberete poljubno uro,
+- drsnika **Sunlight** in **Room lamps** ročno nastavita jakost sonca in svetil (0–200 %).
+
+Stena na strani vrat je prosojna, da se vidi v sobo, a ne prepušča svetlobe. Svetila v sobi mečejo sence, zato svetloba ponoči ne uhaja ven.
+
+Z gumbom **Upload photo & detect** naložite fotografijo rastline. Rezultat detekcije zdravja se prikaže na listih in oznaki nad rastlino v 3D sobi (enako kot na strani Detection).
+
+Modeli iz Blenderja so v `ui/modeli/` (`loncek.glb`, `zalivalka.glb`, `zalivalni_sistem.glb`, viri `.blend` v `ui/modeli/viri/`). Senzor vlage je zapičen v zemljo lončka, kabli vodijo do škatle STM32. Navodila za izvoz so v `ui/modeli/README.md`. Če modela ni, se uporabi vgrajen nadomestni model.
+
+Koda 3D sobe:
+
+- `ui/pages/soba3d.py` – stran v aplikaciji (`soba3d_plosca.py` stranska plošča, `soba3d_miska.py` upravljanje kamere),
+- `ui/soba3d/` – scena (`scena.py`), soba in okno (`okolje.py`), pohištvo (`pohistvo.py`), mere sobe (`mere.py`), dvorišče (`dvorisce.py`), nebo (`nebo.py`), potek sonca (`soncni_cikel.py`), nalaganje modelov (`nalagalnik.py`), zalivalni sistem in senzor (`zalivalni_sistem.py`).
 
 Zagon zalednega strežnika (API):
 
@@ -149,6 +173,7 @@ Projekt je zaključen. V veji `develop` so integrirane vse ključne komponente s
 - analiza višine in zdravstvenega stanja rastlin (model EfficientNetB0),
 - napoved rasti in barve ter priporočilni sistem,
 - zaledni del (FastAPI) in namizni grafični vmesnik (Tkinter) s svetlo in temno temo,
+- interaktivna 3D soba (pygfx) s potekom dneva in noči,
 - kontejnerizacija (Docker) in samodejni potek CI/CD (GitHub Actions).
 
 ## Avtorji
