@@ -4,3 +4,7 @@ pillow
 scipy
 requests
 tensorflow>=2.12.0
+pygfx>=0.18
+rendercanvas>=2.0
+gltflib
+tzdata
