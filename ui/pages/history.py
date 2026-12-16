@@ -1,16 +1,15 @@
 import datetime
 import tkinter as tk
 
+import matplotlib
+matplotlib.use("TkAgg")
 import matplotlib.pyplot as plt
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 from .theme import (
-    BG_MAIN, BG_SIDE, BG_CARD, BG_GLASS, ACCENT, BLUE, ORANGE, TEXT_PRI, TEXT_SEC,
-    TEXT_MUT, BORDER,
-)
-from .widgets import bind_tree, hover, BasePage, scroll_area, bar_card, clear
-from . import charts
-from .storage import (
-    _load_history_db, _save_history_db, _prune_old_entries,
+    BG_MAIN, BG_SIDE, BG_CARD, BG_GLASS, ACCENT, BLUE, RED, TEAL, ORANGE, TEXT_PRI,
+    TEXT_SEC, TEXT_MUT, BORDER, bind_tree, hover, BasePage, _load_history_db,
+    _save_history_db, _prune_old_entries
 )
 
 
@@ -51,7 +50,19 @@ class HistoryPage(BasePage):
 
         list_outer = tk.Frame(pad, bg=BG_SIDE)
         list_outer.pack(fill="both", expand=True)
-        self._hist_canvas, self._hist_list = scroll_area(list_outer, BG_SIDE, wheel=True)
+        self._hist_canvas = tk.Canvas(list_outer, bg=BG_SIDE, highlightthickness=0)
+        sb = tk.Scrollbar(list_outer, orient="vertical", command=self._hist_canvas.yview)
+        self._hist_canvas.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        self._hist_canvas.pack(side="left", fill="both", expand=True)
+        self._hist_list = tk.Frame(self._hist_canvas, bg=BG_SIDE)
+        self._hist_win  = self._hist_canvas.create_window((0,0), window=self._hist_list, anchor="nw")
+        self._hist_list.bind("<Configure>",
+            lambda e: self._hist_canvas.configure(scrollregion=self._hist_canvas.bbox("all")))
+        self._hist_canvas.bind("<Configure>",
+            lambda e: self._hist_canvas.itemconfig(self._hist_win, width=e.width))
+        self._hist_canvas.bind("<MouseWheel>",
+            lambda e: self._hist_canvas.yview_scroll(-1*(e.delta//120),"units"))
 
     def _build_right(self):
         self._right_content = tk.Frame(self._right_pane, bg=BG_MAIN)
@@ -71,7 +82,7 @@ class HistoryPage(BasePage):
             self._show_empty_right()
 
     def _render_list(self):
-        clear(self._hist_list)
+        for w in self._hist_list.winfo_children(): w.destroy()
         if not self._entries:
             tk.Label(self._hist_list, text="No history yet.\nLoad a file from Dashboard.",
                      font=self.f_small, bg=BG_SIDE, fg=TEXT_MUT,
@@ -123,7 +134,7 @@ class HistoryPage(BasePage):
         self._show_entry_chart(self._entries[idx])
 
     def _show_empty_right(self):
-        clear(self._right_content)
+        for w in self._right_content.winfo_children(): w.destroy()
         container = tk.Frame(self._right_content, bg=BG_CARD, padx=20, pady=40)
         container.pack(fill="both", expand=True)
         tk.Label(container, text="📅", font=("Segoe UI",40), bg=BG_CARD).pack(pady=(20,8))
@@ -131,7 +142,7 @@ class HistoryPage(BasePage):
                  font=self.f_body, bg=BG_CARD, fg=TEXT_SEC, justify="center").pack()
 
     def _show_entry_chart(self, entry):
-        clear(self._right_content)
+        for w in self._right_content.winfo_children(): w.destroy()
         if self._chart_canvas:
             try:
                 self._chart_canvas.get_tk_widget().destroy()
@@ -163,12 +174,36 @@ class HistoryPage(BasePage):
                                    ("MAX", f"{max(data):.0f} lx", ACCENT),
                                    ("MIN", f"{min(data):.0f} lx", ORANGE),
                                    ("SAMPLES", f"{len(data):,}", TEXT_SEC)]:
-            sc, inner = bar_card(stats_row, color, padx=12, pady=8)
+            sc = tk.Frame(stats_row, bg=BG_CARD, padx=0, pady=0)
             sc.pack(side="left", padx=(0,8), fill="x", expand=True)
+            tk.Frame(sc, bg=color, height=3).pack(fill="x")
+            inner = tk.Frame(sc, bg=BG_CARD, padx=12, pady=8)
+            inner.pack(fill="both")
             tk.Label(inner, text=label, font=("Segoe UI",7,"bold"), bg=BG_CARD, fg=color).pack(anchor="w")
             tk.Label(inner, text=val,   font=("Segoe UI",14,"bold"), bg=BG_CARD, fg=TEXT_PRI).pack(anchor="w")
 
         chart_frame = tk.Frame(self._right_content, bg=BG_CARD)
         chart_frame.pack(fill="both", expand=True)
 
-        self._chart_canvas = charts.history_chart(chart_frame, data, fname)
+        x = list(range(len(data)))
+        fig, ax = plt.subplots(figsize=(6.8, 3.4))
+        fig.patch.set_facecolor(BG_CARD)
+        ax.set_facecolor(BG_CARD)
+        ax.fill_between(x, data, alpha=0.16, color=TEAL)
+        ax.plot(x, data, color=TEAL, linewidth=1.8, zorder=3)
+        if len(data) <= 200:
+            ax.scatter(x, data, color=TEAL, s=16, zorder=4, alpha=0.7)
+        ax.axhline(y=300, color=RED,    linestyle="--", linewidth=0.9, alpha=0.7)
+        ax.axhline(y=800, color=ACCENT, linestyle="--", linewidth=0.9, alpha=0.7)
+        ax.set_xlim(0, max(len(data)-1,1))
+        ax.set_ylim(0, max(max(data)*1.1, 1100))
+        ax.tick_params(colors=TEXT_SEC, labelsize=7)
+        ax.grid(color=TEXT_MUT, linestyle="-", linewidth=0.3, alpha=0.4)
+        for spine in ax.spines.values(): spine.set_edgecolor(BORDER)
+        ax.set_title(fname, color=TEXT_PRI, fontsize=9, pad=8, loc="left")
+        ax.set_xlabel("Sample index", color=TEXT_SEC, fontsize=7)
+        ax.set_ylabel("lux",          color=TEXT_SEC, fontsize=7)
+        fig.tight_layout(pad=1.0)
+        self._chart_canvas = FigureCanvasTkAgg(fig, master=chart_frame)
+        self._chart_canvas.draw()
+        self._chart_canvas.get_tk_widget().pack(fill="both", expand=True)

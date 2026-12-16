@@ -1,5 +1,0 @@
-nicegui>=3.19
-httpx
-numpy
-pandas
-pyserial
