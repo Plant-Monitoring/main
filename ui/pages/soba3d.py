@@ -19,7 +19,7 @@ from tkinter import filedialog
 
 from . import theme
 from .theme import (
-    BG_MAIN, BG_CARD, BG_GLASS, TEAL, RED, TEXT_PRI, TEXT_SEC, TEXT_MUT, BORDER2,
+    BG_MAIN, BG_CARD, BG_GLASS, TEAL, RED, ACCENT, TEXT_PRI, TEXT_SEC, TEXT_MUT, BORDER2,
     emoji_font,
 )
 from .widgets import BasePage
@@ -74,6 +74,9 @@ class Soba3DPage(StranskaPlosca, UpravljanjeMiske, BasePage):
         self.odjava_napake = stanje.poslusaj("napaka_detekcije", self._ob_napaki_detekcije)
         self.bind("<Destroy>", self._ob_unicenju)
         self.after(INTERVAL_ZANKE_MS, self._zanka)
+
+        self.pogled.bind("<ButtonPress-1>",   self._on_mouse_down)
+        self.pogled.bind("<ButtonRelease-1>", self._on_mouse_up)
 
     # ------------------------------------------------------------ stranska plošča
     def _posodobi_plosco(self, rezultat):
@@ -178,6 +181,61 @@ class Soba3DPage(StranskaPlosca, UpravljanjeMiske, BasePage):
             if self.prikaz_detekcije:
                 self.prikaz_detekcije.sprosti()
 
+    def _on_mouse_down(self, event):
+        self._drag_start = (event.x, event.y)
+
+    def _on_mouse_up(self, event):
+        if not hasattr(self, "_drag_start") or self._drag_start is None:
+            return
+        dx = event.x - self._drag_start[0]
+        dy = event.y - self._drag_start[1]
+        self._drag_start = None
+        if (dx*dx + dy*dy) ** 0.5 > 5:
+            return  # bio je drag (rotacija), ne klik
+        if self.scena is None:
+            return
+
+        # Skaliranje: koordinate widgeta → koordinate slike scene
+        img_w = self.scena.sirina
+        img_h = self.scena.visina
+        w_lbl = self.pogled.winfo_width() or img_w
+        h_lbl = self.pogled.winfo_height() or img_h
+        sx = int(event.x * img_w / w_lbl)
+        sy = int(event.y * img_h / h_lbl)
+
+        result = self.scena.klik_na_ekran(sx, sy)
+        if result:
+            self._show_plant_details(result)
+
+    def _show_plant_details(self, info):
+        """Toplevel sa detaljima izabrane biljke."""
+        import tkinter as tk
+        win = tk.Toplevel(self)
+        win.title(info["name"])
+        win.configure(bg=BG_MAIN)
+        win.geometry("320x280")
+        tk.Label(win, text=info["name"], font=("Segoe UI",14,"bold"),
+            bg=BG_MAIN, fg=TEXT_PRI).pack(pady=(16,4))
+        tk.Label(win, text=f"Poklapanje: {info['score_pct']}%",
+            font=("Segoe UI",10), bg=BG_MAIN, fg=ACCENT).pack()
+        try:
+            from database.plants import df_plants
+            row = df_plants[df_plants["name"] == info["name"]].iloc[0]
+            for line in (
+                f"Voda: {int(row['water'])}/10",
+                f"Svetlo: {int(row['sunlight'])}/10",
+                f"Temp: {int(row['temperature'])}°C",
+                f"Prostor: {row['space']}",
+                f"Sigurno za ljubimce: {'Da' if row['pet_safe'] else 'Ne'}",
+            ):
+                tk.Label(win, text=line, font=("Segoe UI",9),
+                    bg=BG_MAIN, fg=TEXT_SEC).pack(anchor="w", padx=20)
+        except Exception as ex:
+            tk.Label(win, text=f"(nema detalja: {ex})", font=("Segoe UI",9),
+                bg=BG_MAIN, fg=TEXT_MUT).pack()
+        tk.Button(win, text="Zatvori", command=win.destroy,
+              bg=BG_CARD, fg=TEXT_PRI, relief="flat",
+              font=("Segoe UI",9,"bold")).pack(pady=16)
 
 def _v_tk_sliko(slika):
     from PIL import ImageTk

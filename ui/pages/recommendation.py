@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox
 import os
+from soba3d.stanje import stanje
 
 from .theme import (
     BG_MAIN, BG_CARD, BG_CARD2, BG_GLASS, ACCENT, ACCENT2, BLUE, RED, YELLOW, TEXT_PRI,
@@ -192,6 +193,12 @@ class RecommendationSystemPage(BasePage):
         except Exception as ex:
             tk.Label(self._results_frame, text=f"Error: {ex}", font=self.f_body, bg=BG_MAIN, fg=RED).pack(pady=20); return
 
+        # Pošalji rezultate u 3D sobu — polica sa top 5 biljaka
+        try:
+            stanje.oddaj("priporocila", {"items": results, "prefs": user_prefs})
+        except Exception as ex:
+            print(f"[recommendation] 3D soba nije dostupna: {ex}")
+            
         if not results:
             container = tk.Frame(self._results_frame, bg=BG_CARD, padx=20, pady=30)
             container.pack(fill="both", expand=True)
