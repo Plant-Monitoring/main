@@ -3,27 +3,20 @@ from tkinter import messagebox
 
 from .theme import (
     BG_MAIN, BG_CARD, BG_GLASS, ACCENT, ACCENT2, BLUE, RED, PURPLE, TEAL, ORANGE, TEXT_PRI,
-    TEXT_SEC, TEXT_MUT, BORDER, BORDER2, ON_ACCENT, USERS, bind_tree, hover, GreenSlider,
-    BasePage
+    TEXT_SEC, TEXT_MUT, BORDER, BORDER2,
 )
+from .widgets import GreenSlider, BasePage, button, scroll_area, bar_card, stripe_banner, accent_header
+from .storage import USERS
+
 
 class SettingsPage(BasePage):
     def _build(self):
         # Scrollable outer
-        outer_canvas = tk.Canvas(self, bg=BG_MAIN, highlightthickness=0)
-        scrollbar = tk.Scrollbar(self, orient="vertical", command=outer_canvas.yview)
-        outer_canvas.configure(yscrollcommand=scrollbar.set)
-        scrollbar.pack(side="right", fill="y")
-        outer_canvas.pack(side="left", fill="both", expand=True)
-        pad = tk.Frame(outer_canvas, bg=BG_MAIN)
-        win_id = outer_canvas.create_window((0,0), window=pad, anchor="nw")
-        pad.bind("<Configure>", lambda e: outer_canvas.configure(scrollregion=outer_canvas.bbox("all")))
-        outer_canvas.bind("<Configure>", lambda e: outer_canvas.itemconfig(win_id, width=e.width))
+        _, pad = scroll_area(self, BG_MAIN)
 
         # Header
-        hdr = tk.Frame(pad, bg=BG_GLASS, padx=24, pady=20)
+        hdr = stripe_banner(pad, PURPLE)
         hdr.pack(fill="x", padx=22, pady=(18,0))
-        tk.Frame(hdr, bg=PURPLE, width=4).pack(side="left", fill="y", padx=(0,16))
         hdr_txt = tk.Frame(hdr, bg=BG_GLASS); hdr_txt.pack(side="left")
         tk.Label(hdr_txt, text="Settings", font=("Segoe UI",18,"bold"), bg=BG_GLASS, fg=TEXT_PRI).pack(anchor="w")
         tk.Label(hdr_txt, text="Manage display preferences and application behaviour.",
@@ -35,14 +28,10 @@ class SettingsPage(BasePage):
         content.pack(fill="both", expand=True, padx=22, pady=(16,22))
 
         def section(parent, title, color=PURPLE):
-            hdr_row = tk.Frame(parent, bg=BG_MAIN); hdr_row.pack(fill="x", pady=(18,8))
-            tk.Frame(hdr_row, bg=color, width=4, height=16).pack(side="left")
-            tk.Label(hdr_row, text=f"  {title}", font=self.f_title, bg=BG_MAIN, fg=TEXT_PRI).pack(side="left")
-            tk.Frame(hdr_row, bg=BORDER, height=1).pack(side="left", fill="x", expand=True, pady=8)
-            card = tk.Frame(parent, bg=BG_CARD, padx=0, pady=0)
+            accent_header(parent, title, color, (18,8), line=True)
+            card, inner = bar_card(parent, color, padx=20, pady=8, inner_pack={"fill": "x"})
             card.pack(fill="x")
-            tk.Frame(card, bg=color, height=3).pack(fill="x")
-            return tk.Frame(card, bg=BG_CARD, padx=20, pady=8)
+            return inner
 
         def toggle_item(parent, label, desc, default_on, is_last=False):
             row = tk.Frame(parent, bg=BG_CARD); row.pack(fill="x", pady=(8,0))
@@ -79,7 +68,6 @@ class SettingsPage(BasePage):
 
         # Display section 
         display_inner = section(content, "Display", PURPLE)
-        display_inner.pack(fill="x")
         self._dark_var    = toggle_item(display_inner, "Dark mode",             "Keep dark theme active",        True)
         self._grid_var    = toggle_item(display_inner, "Show chart grid",       "Gridlines on all charts",       True)
         self._points_var  = toggle_item(display_inner, "Show data points",      "Scatter markers on line charts",False)
@@ -87,7 +75,6 @@ class SettingsPage(BasePage):
 
         # Data section 
         data_inner = section(content, "Data & History", BLUE)
-        data_inner.pack(fill="x")
         ret_row = tk.Frame(data_inner, bg=BG_CARD); ret_row.pack(fill="x", pady=(8,0))
         tk.Label(ret_row, text="History retention", font=self.f_body, bg=BG_CARD, fg=TEXT_PRI).pack(anchor="w")
         tk.Label(ret_row, text="Number of days to keep loaded file records", font=("Segoe UI",7), bg=BG_CARD, fg=TEXT_MUT).pack(anchor="w")
@@ -106,14 +93,12 @@ class SettingsPage(BasePage):
 
         # CNN / Model section 
         cnn_inner = section(content, "CNN Model", TEAL)
-        cnn_inner.pack(fill="x")
         self._gpu_var     = toggle_item(cnn_inner, "Use GPU if available", "TensorFlow will use CUDA if detected", False)
         self._fp16_var    = toggle_item(cnn_inner, "FP16 inference",       "Faster inference with reduced precision", False)
         self._verbose_var = toggle_item(cnn_inner, "Verbose CNN output",   "Show model logs in terminal", False, is_last=True)
 
         # Growth API section 
         api_inner = section(content, "Growth API", ORANGE)
-        api_inner.pack(fill="x")
         url_row = tk.Frame(api_inner, bg=BG_CARD); url_row.pack(fill="x", pady=(8,0))
         tk.Label(url_row, text="Default API endpoint", font=self.f_body, bg=BG_CARD, fg=TEXT_PRI).pack(anchor="w")
         tk.Label(url_row, text="Used by the Growth Prediction page", font=("Segoe UI",7), bg=BG_CARD, fg=TEXT_MUT).pack(anchor="w")
@@ -129,7 +114,6 @@ class SettingsPage(BasePage):
 
         # Account section
         acc_inner = section(content, "Account", RED)
-        acc_inner.pack(fill="x")
         acc_row = tk.Frame(acc_inner, bg=BG_CARD); acc_row.pack(fill="x", pady=(8,14))
         username = self.app.username
         avatar = tk.Label(acc_row, text=username[:2].upper(),
@@ -144,10 +128,5 @@ class SettingsPage(BasePage):
 
         # Save button 
         save_row = tk.Frame(content, bg=BG_MAIN); save_row.pack(anchor="e", pady=(20,0))
-        save_btn = tk.Frame(save_row, bg=PURPLE, cursor="hand2", padx=24, pady=10)
-        save_btn.pack(side="right")
-        tk.Label(save_btn, text="Save Settings", font=("Segoe UI",10,"bold"),
-                 bg=PURPLE, fg=ON_ACCENT).pack()
-        bind_tree(save_btn, "<Button-1>",
-                  lambda e: messagebox.showinfo("Settings", "Settings saved successfully!"))
-        hover(save_btn, PURPLE, "#8b6ee8")
+        button(save_row, "Save Settings", lambda: messagebox.showinfo("Settings", "Settings saved successfully!"),
+               PURPLE, "#8b6ee8", font=("Segoe UI",10,"bold"), padx=24, pady=10).pack(side="right")

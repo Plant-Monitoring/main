@@ -12,7 +12,7 @@ import pygfx as gfx
 
 from . import barve as b
 from .geometrija import material, kvader, valj, krogla, skupina
-from .okolje import SIRINA_SOBE, GLOBINA_SOBE
+from .mere import SIRINA_SOBE, GLOBINA_SOBE
 
 VELIKOST_VRTA = 420.0
 GLOBINA_TERASE = 2.6

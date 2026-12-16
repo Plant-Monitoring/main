@@ -4,9 +4,10 @@ import tkinter as tk
 from tkinter import messagebox, filedialog
 
 from .theme import (
-    BG_MAIN, BG_CARD, BG_CARD2, BG_GLASS, ACCENT, ACCENT2, BLUE, BLUE2, RED, YELLOW,
-    PURPLE, TEXT_PRI, TEXT_SEC, TEXT_MUT, BORDER2, ON_ACCENT, bind_tree, hover, BasePage
+    BG_MAIN, BG_CARD, BG_CARD2, BG_GLASS, ACCENT, ACCENT2, BLUE, BLUE2, RED, YELLOW, PURPLE,
+    TEXT_PRI, TEXT_SEC, TEXT_MUT, BORDER2, ON_ACCENT,
 )
+from .widgets import BasePage, button, scroll_area, message_card, accent_header, clear
 from soba3d.stanje import stanje
 from models.detection import (
     API_URL,
@@ -33,11 +34,7 @@ class DetectionPage(BasePage):
         icon_lbl = tk.Label(hdr_row, text="🔬", font=("Segoe UI",16), bg=BG_MAIN)
         icon_lbl.pack(side="left", padx=(6,0))
 
-        load_btn = tk.Frame(hdr_row, bg=BLUE, cursor="hand2", padx=16, pady=8)
-        load_btn.pack(side="right")
-        tk.Label(load_btn, text="📷  Upload Image", font=self.f_label, bg=BLUE, fg=ON_ACCENT).pack()
-        bind_tree(load_btn, "<Button-1>", lambda e: self._load_image())
-        hover(load_btn, BLUE, BLUE2)
+        button(hdr_row, "📷  Upload Image", self._load_image, BLUE, BLUE2, padx=16, pady=8).pack(side="right")
 
         sub_row = tk.Frame(outer, bg=BG_MAIN)
         sub_row.pack(fill="x", pady=(0,14))
@@ -76,12 +73,9 @@ class DetectionPage(BasePage):
             font=self.f_small, bg=BG_GLASS, fg=TEXT_SEC, justify="left")
         self._cnn_info_lbl.pack(anchor="w")
 
-        self._analyse_btn_frame = tk.Frame(left, bg=ACCENT, cursor="hand2")
+        self._analyse_btn_frame = button(left, "Analyse with CNN", self._run_analysis, ACCENT, ACCENT2,
+                                         label_pady=9)
         self._analyse_btn_frame.pack(fill="x", padx=12, pady=(0,12))
-        tk.Label(self._analyse_btn_frame, text="Analyse with CNN",
-                 font=self.f_label, bg=ACCENT, fg=ON_ACCENT, pady=9).pack()
-        bind_tree(self._analyse_btn_frame, "<Button-1>", lambda e: self._run_analysis())
-        hover(self._analyse_btn_frame, ACCENT, ACCENT2)
 
         self._results_frame = tk.Frame(cols, bg=BG_MAIN)
         self._results_frame.pack(side="left", fill="both", expand=True)
@@ -110,19 +104,15 @@ class DetectionPage(BasePage):
         self._show_empty_state(msg="Image loaded. Click 'Analyse with CNN' to diagnose.")
 
     def _show_empty_state(self, msg="Upload a plant image to get started."):
-        for w in self._results_frame.winfo_children(): w.destroy()
-        container = tk.Frame(self._results_frame, bg=BG_CARD, padx=20, pady=30)
-        container.pack(fill="both", expand=True)
-        tk.Frame(container, bg=ACCENT, height=3).pack(fill="x", pady=(0,20))
+        clear(self._results_frame)
+        container = message_card(self._results_frame, ACCENT, pady=30)
         tk.Label(container, text="🌿", font=("Segoe UI",40), bg=BG_CARD).pack(pady=(0,8))
         tk.Label(container, text=msg, font=self.f_body, bg=BG_CARD,
                  fg=TEXT_SEC, wraplength=340, justify="center").pack()
 
     def _show_loading(self):
-        for w in self._results_frame.winfo_children(): w.destroy()
-        container = tk.Frame(self._results_frame, bg=BG_CARD, padx=20, pady=30)
-        container.pack(fill="both", expand=True)
-        tk.Frame(container, bg=PURPLE, height=3).pack(fill="x", pady=(0,20))
+        clear(self._results_frame)
+        container = message_card(self._results_frame, PURPLE, pady=30)
         tk.Label(container, text="🧠", font=("Segoe UI",36), bg=BG_CARD).pack(pady=(0,12))
         tk.Label(container, text="Running CNN inference...",
                  font=("Segoe UI",11,"bold"), bg=BG_CARD, fg=TEXT_PRI).pack()
@@ -165,20 +155,15 @@ class DetectionPage(BasePage):
             analyze_plant_image_cnn(self._image_path, on_result)
 
     def _show_result(self, result, error):
-        for w in self._results_frame.winfo_children(): w.destroy()
+        clear(self._results_frame)
         if error or result is None:
-            container = tk.Frame(self._results_frame, bg=BG_CARD, padx=20, pady=20)
-            container.pack(fill="both", expand=True)
-            tk.Frame(container, bg=RED, height=3).pack(fill="x", pady=(0,12))
+            container = message_card(self._results_frame, RED, pady=20, bar_gap=12)
             tk.Label(container, text="CNN Analysis Failed", font=("Segoe UI",12,"bold"),
                      bg=BG_CARD, fg=RED).pack(pady=(0,8))
             tk.Label(container, text=str(error) if error else "Unknown error.",
                      font=self.f_body, bg=BG_CARD, fg=TEXT_SEC, wraplength=380, justify="center").pack(pady=(0,12))
-            re_btn = tk.Frame(container, bg=BG_GLASS, cursor="hand2", padx=14, pady=8)
-            re_btn.pack()
-            tk.Label(re_btn, text="Try Again", font=self.f_label, bg=BG_GLASS, fg=ACCENT).pack()
-            bind_tree(re_btn, "<Button-1>", lambda e: self._run_analysis())
-            hover(re_btn, BG_GLASS, BG_CARD2)
+            button(container, "Try Again", self._run_analysis, BG_GLASS, BG_CARD2,
+                   fg=ACCENT, padx=14, pady=8).pack()
             return
 
         # Rezultat pošljemo tudi 3D sobi (rastlina in značka v sceni)
@@ -202,15 +187,7 @@ class DetectionPage(BasePage):
         color, badge_emoji = STATUS_META.get(status, (TEXT_SEC,"?"))
         urg_color = URGENCY_COLOR.get(urgency, TEXT_SEC)
 
-        res_canvas = tk.Canvas(self._results_frame, bg=BG_MAIN, highlightthickness=0)
-        sb = tk.Scrollbar(self._results_frame, orient="vertical", command=res_canvas.yview)
-        res_canvas.configure(yscrollcommand=sb.set)
-        sb.pack(side="right", fill="y")
-        res_canvas.pack(side="left", fill="both", expand=True)
-        pad = tk.Frame(res_canvas, bg=BG_MAIN)
-        win_id = res_canvas.create_window((0,0), window=pad, anchor="nw")
-        pad.bind("<Configure>", lambda e: res_canvas.configure(scrollregion=res_canvas.bbox("all")))
-        res_canvas.bind("<Configure>", lambda e: res_canvas.itemconfig(win_id, width=e.width))
+        _, pad = scroll_area(self._results_frame, BG_MAIN)
 
         banner = tk.Frame(pad, bg=BG_CARD, padx=16, pady=14)
         banner.pack(fill="x", pady=(0,10))
@@ -239,11 +216,7 @@ class DetectionPage(BasePage):
                  font=("Segoe UI",7), bg=BG_CARD, fg=TEXT_MUT).pack(side="left", padx=(6,0))
 
         if symptoms:
-            sym_hdr = tk.Frame(pad, bg=BG_MAIN)
-            sym_hdr.pack(fill="x", pady=(4,6))
-            tk.Frame(sym_hdr, bg=YELLOW, width=4, height=16).pack(side="left")
-            tk.Label(sym_hdr, text="  Observed Symptoms", font=self.f_title,
-                     bg=BG_MAIN, fg=TEXT_PRI).pack(side="left")
+            accent_header(pad, "Observed Symptoms", YELLOW, (4,6))
             for sym in symptoms:
                 row = tk.Frame(pad, bg=BG_CARD, padx=12, pady=8)
                 row.pack(fill="x", pady=(0,4))
@@ -252,11 +225,7 @@ class DetectionPage(BasePage):
                          wraplength=360, justify="left").pack(side="left", fill="x")
 
         if recs:
-            rec_hdr = tk.Frame(pad, bg=BG_MAIN)
-            rec_hdr.pack(fill="x", pady=(10,6))
-            tk.Frame(rec_hdr, bg=ACCENT, width=4, height=16).pack(side="left")
-            tk.Label(rec_hdr, text="  Recommended Actions", font=self.f_title,
-                     bg=BG_MAIN, fg=TEXT_PRI).pack(side="left")
+            accent_header(pad, "Recommended Actions", ACCENT, (10,6))
             for i, rec in enumerate(recs, 1):
                 row = tk.Frame(pad, bg=BG_CARD, padx=12, pady=8)
                 row.pack(fill="x", pady=(0,4))
@@ -266,8 +235,5 @@ class DetectionPage(BasePage):
                 tk.Label(row, text=rec, font=self.f_body, bg=BG_CARD, fg=TEXT_PRI,
                          wraplength=360, justify="left").pack(side="left", fill="x")
 
-        re_btn = tk.Frame(pad, bg=BG_GLASS, cursor="hand2", padx=14, pady=8)
-        re_btn.pack(anchor="e", pady=(12,20))
-        tk.Label(re_btn, text="Analyse Again", font=self.f_label, bg=BG_GLASS, fg=ACCENT).pack()
-        bind_tree(re_btn, "<Button-1>", lambda e: self._run_analysis())
-        hover(re_btn, BG_GLASS, BG_CARD2)
+        button(pad, "Analyse Again", self._run_analysis, BG_GLASS, BG_CARD2,
+               fg=ACCENT, padx=14, pady=8).pack(anchor="e", pady=(12,20))

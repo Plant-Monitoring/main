@@ -19,6 +19,7 @@ RUN pip install --no-cache-dir "uvicorn[standard]" fastapi
 # Copy the code (GUI is excluded via .dockerignore)
 COPY API/ ./API/
 COPY models/ ./models/
+COPY database/ ./database/
 
 EXPOSE 8000
 

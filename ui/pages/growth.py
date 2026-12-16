@@ -4,9 +4,11 @@ import tkinter as tk
 from tkinter import messagebox
 
 from .theme import (
-    BG_MAIN, BG_CARD, BG_GLASS, ACCENT, RED, YELLOW, TEAL,
-    TEXT_PRI, TEXT_SEC, TEXT_MUT, BORDER, ON_ACCENT,
-    bind_tree, hover, BasePage,
+    BG_MAIN, BG_CARD, BG_GLASS, ACCENT, RED, YELLOW, TEAL, TEXT_PRI, TEXT_SEC, TEXT_MUT,
+    BORDER,
+)
+from .widgets import (
+    BasePage, button, bar_card, side_panel, message_card, bar_entry, segmented, clear,
 )
 
 # Colours the model can return (index -> name). Mirrors models/growth.COLORS.
@@ -44,12 +46,7 @@ class GrowthPage(BasePage):
         cols = tk.Frame(outer, bg=BG_MAIN)
         cols.pack(fill="both", expand=True)
 
-        left = tk.Frame(cols, bg=BG_CARD, width=370, padx=0, pady=0)
-        left.pack(side="left", fill="y", padx=(0,14))
-        left.pack_propagate(False)
-        tk.Frame(left, bg=TEAL, height=3).pack(fill="x")
-        left_inner = tk.Frame(left, bg=BG_CARD, padx=18, pady=16)
-        left_inner.pack(fill="both", expand=True)
+        left_inner = side_panel(cols, TEAL, 370)
 
         tk.Label(left_inner, text="Plant Conditions", font=self.f_title,
                  bg=BG_CARD, fg=TEXT_PRI).pack(anchor="w", pady=(0,12))
@@ -58,53 +55,26 @@ class GrowthPage(BasePage):
             row = tk.Frame(left_inner, bg=BG_CARD); row.pack(fill="x", pady=(0,8))
             tk.Label(row, text=label, font=self.f_small, bg=BG_CARD,
                      fg=TEXT_SEC, width=22, anchor="w").pack(side="left")
-            ef = tk.Frame(row, bg=BG_GLASS)
+            ef, entry = bar_entry(row, TEAL, {"ipady": 6, "padx": (6,6)}, width=10)
             ef.pack(side="left", padx=(6,0), fill="x", expand=True)
-            tk.Frame(ef, bg=TEAL, width=3).pack(side="left", fill="y")
-            entry = tk.Entry(ef, bg=BG_GLASS, fg=TEXT_PRI, insertbackground=TEAL,
-                             relief="flat", font=("Segoe UI",9), width=10)
-            entry.pack(side="left", ipady=6, padx=(6,6))
             self._entries[key] = entry
 
         tk.Frame(left_inner, bg=BORDER, height=1).pack(fill="x", pady=(4,10))
         tk.Label(left_inner, text="Plant colour (before)", font=self.f_small,
                  bg=BG_CARD, fg=TEXT_SEC).pack(anchor="w", pady=(0,6))
         color_row = tk.Frame(left_inner, bg=BG_CARD); color_row.pack(fill="x", pady=(0,12))
-        self._color_btns = {}
-        for c in self.COLORS:
-            is_active = (c == "green")
-            btn = tk.Frame(color_row, bg=ACCENT if is_active else BG_GLASS, cursor="hand2", padx=10, pady=4)
-            btn.pack(side="left", padx=(0,4))
-            lbl = tk.Label(btn, text=c.capitalize(), font=self.f_small,
-                           bg=ACCENT if is_active else BG_GLASS,
-                           fg=ON_ACCENT if is_active else TEXT_SEC)
-            lbl.pack()
-            self._color_btns[c] = (btn, lbl)
-            def on_color(e, v=c):
-                self._color_var.set(v)
-                for k,(b,l) in self._color_btns.items():
-                    active = (k==v)
-                    b.configure(bg=ACCENT if active else BG_GLASS)
-                    l.configure(bg=ACCENT if active else BG_GLASS,
-                                fg=ON_ACCENT if active else TEXT_SEC)
-            bind_tree(btn, "<Button-1>", on_color)
+        segmented(color_row, [(c, c.capitalize()) for c in self.COLORS], self._color_var,
+                  padx=10, pady=4, gap=4)
 
         api_row = tk.Frame(left_inner, bg=BG_CARD); api_row.pack(fill="x", pady=(0,10))
         tk.Label(api_row, text="API URL", font=self.f_small, bg=BG_CARD, fg=TEXT_SEC).pack(anchor="w", pady=(0,4))
         self._api_url_var = tk.StringVar(value="http://localhost:5000/growth")
-        api_frame = tk.Frame(api_row, bg=BG_GLASS); api_frame.pack(fill="x")
-        tk.Frame(api_frame, bg=TEAL, width=3).pack(side="left", fill="y")
-        api_entry = tk.Entry(api_frame, textvariable=self._api_url_var,
-                             bg=BG_GLASS, fg=TEXT_PRI, insertbackground=TEAL,
-                             relief="flat", font=("Segoe UI",9))
-        api_entry.pack(side="left", fill="x", expand=True, ipady=6, padx=(6,6))
+        api_frame, _ = bar_entry(api_row, TEAL, {"fill": "x", "expand": True, "ipady": 6, "padx": (6,6)},
+                                 textvariable=self._api_url_var)
+        api_frame.pack(fill="x")
 
-        predict_btn = tk.Frame(left_inner, bg=TEAL, cursor="hand2")
-        predict_btn.pack(fill="x", pady=(14,0))
-        tk.Label(predict_btn, text="Predict Growth", font=("Segoe UI",10,"bold"),
-                 bg=TEAL, fg=ON_ACCENT, pady=10).pack()
-        bind_tree(predict_btn, "<Button-1>", lambda e: self._run_prediction())
-        hover(predict_btn, TEAL, "#1fb3a0")
+        button(left_inner, "Predict Growth", self._run_prediction, TEAL, "#1fb3a0",
+               font=("Segoe UI",10,"bold"), label_pady=10).pack(fill="x", pady=(14,0))
 
         right = tk.Frame(cols, bg=BG_MAIN)
         right.pack(side="left", fill="both", expand=True)
@@ -115,19 +85,15 @@ class GrowthPage(BasePage):
         self._show_empty()
 
     def _show_empty(self):
-        for w in self._result_frame.winfo_children(): w.destroy()
-        container = tk.Frame(self._result_frame, bg=BG_CARD, padx=20, pady=40)
-        container.pack(fill="both", expand=True)
-        tk.Frame(container, bg=TEAL, height=3).pack(fill="x", pady=(0,20))
+        clear(self._result_frame)
+        container = message_card(self._result_frame, TEAL)
         tk.Label(container, text="📈", font=("Segoe UI",40), bg=BG_CARD).pack(pady=(0,8))
         tk.Label(container, text="Fill in the plant conditions and click Predict Growth.",
                  font=self.f_body, bg=BG_CARD, fg=TEXT_SEC, justify="center").pack()
 
     def _show_loading(self):
-        for w in self._result_frame.winfo_children(): w.destroy()
-        container = tk.Frame(self._result_frame, bg=BG_CARD, padx=20, pady=40)
-        container.pack(fill="both", expand=True)
-        tk.Frame(container, bg=TEAL, height=3).pack(fill="x", pady=(0,20))
+        clear(self._result_frame)
+        container = message_card(self._result_frame, TEAL)
         tk.Label(container, text="Contacting growth model...",
                  font=("Segoe UI",11,"bold"), bg=BG_CARD, fg=TEXT_PRI).pack(pady=(10,8))
         self._loading_lbl = tk.Label(container, text="--  --  --",
@@ -179,18 +145,15 @@ class GrowthPage(BasePage):
         if hasattr(self, "_anim_job"):
             try: self.after_cancel(self._anim_job)
             except: pass
-        for w in self._result_frame.winfo_children(): w.destroy()
+        clear(self._result_frame)
         try:
             color_name = self.COLORS[rep.get("color", 0)] if "color" in rep else "unknown"
         except (IndexError, TypeError):
             color_name = "unknown"
         guess = rep.get("guess", "N/A")
 
-        card = tk.Frame(self._result_frame, bg=BG_CARD, padx=0, pady=0)
+        card, inner = bar_card(self._result_frame, TEAL, padx=20, pady=20)
         card.pack(fill="x", pady=(0,10))
-        tk.Frame(card, bg=TEAL, height=3).pack(fill="x")
-        inner = tk.Frame(card, bg=BG_CARD, padx=20, pady=20)
-        inner.pack(fill="both")
 
         tk.Label(inner, text="Prediction Complete", font=("Segoe UI",12,"bold"),
                  bg=BG_CARD, fg=TEAL).pack(anchor="w", pady=(0,12))
@@ -221,28 +184,18 @@ class GrowthPage(BasePage):
         raw_txt.config(state="disabled")
         raw_txt.pack(fill="x")
 
-        retry_btn = tk.Frame(self._result_frame, bg=BG_GLASS, cursor="hand2", padx=14, pady=8)
-        retry_btn.pack(anchor="e", pady=(10,0))
-        tk.Label(retry_btn, text="Predict Again", font=self.f_label, bg=BG_GLASS, fg=TEAL).pack()
-        bind_tree(retry_btn, "<Button-1>", lambda e: self._run_prediction())
-        hover(retry_btn, BG_GLASS, BG_CARD)
+        button(self._result_frame, "Predict Again", self._run_prediction, BG_GLASS, BG_CARD,
+               fg=TEAL, padx=14, pady=8).pack(anchor="e", pady=(10,0))
 
     def _show_error(self, msg):
         if hasattr(self, "_anim_job"):
             try: self.after_cancel(self._anim_job)
             except: pass
-        for w in self._result_frame.winfo_children(): w.destroy()
-        card = tk.Frame(self._result_frame, bg=BG_CARD, padx=0, pady=0)
+        clear(self._result_frame)
+        card, inner = bar_card(self._result_frame, RED, padx=20, pady=20)
         card.pack(fill="both", expand=True)
-        tk.Frame(card, bg=RED, height=3).pack(fill="x")
-        inner = tk.Frame(card, bg=BG_CARD, padx=20, pady=20)
-        inner.pack(fill="both")
         tk.Label(inner, text="Prediction Failed", font=("Segoe UI",12,"bold"),
                  bg=BG_CARD, fg=RED).pack(pady=(0,8))
         tk.Label(inner, text=msg, font=self.f_body, bg=BG_CARD, fg=TEXT_SEC,
                  wraplength=400, justify="center").pack(pady=(0,12))
-        retry_btn = tk.Frame(inner, bg=BG_GLASS, cursor="hand2", padx=14, pady=8)
-        retry_btn.pack()
-        tk.Label(retry_btn, text="Try Again", font=self.f_label, bg=BG_GLASS, fg=TEAL).pack()
-        bind_tree(retry_btn, "<Button-1>", lambda e: self._run_prediction())
-        hover(retry_btn, BG_GLASS, BG_CARD)
+        button(inner, "Try Again", self._run_prediction, BG_GLASS, BG_CARD, fg=TEAL, padx=14, pady=8).pack()
