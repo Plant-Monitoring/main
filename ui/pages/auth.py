@@ -3,11 +3,9 @@ import tkinter as tk
 from tkinter import messagebox
 
 from .theme import (
-    BG_MAIN, BG_GLASS, ACCENT, ACCENT2, RED, TEXT_PRI, TEXT_SEC, ON_ACCENT,
+    BG_MAIN, BG_GLASS, ACCENT, ACCENT2, RED, TEXT_PRI, TEXT_SEC, ON_ACCENT, USERS,
+    bind_tree, hover
 )
-from .widgets import bind_tree, hover, clear
-from .storage import USERS
-
 
 class AuthWindow(tk.Tk):
     def __init__(self):
@@ -23,7 +21,7 @@ class AuthWindow(tk.Tk):
         self._render_login()
 
     def _clear(self):
-        clear(self._frame)
+        for w in self._frame.winfo_children(): w.destroy()
 
     def _accent_line(self, parent):
         line_frame = tk.Frame(parent, bg=BG_MAIN, height=3)

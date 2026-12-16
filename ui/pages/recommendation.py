@@ -4,31 +4,10 @@ import os
 
 from .theme import (
     BG_MAIN, BG_CARD, BG_CARD2, BG_GLASS, ACCENT, ACCENT2, BLUE, RED, YELLOW, TEXT_PRI,
-    TEXT_SEC, TEXT_MUT, BORDER, ON_ACCENT,
-)
-from .widgets import (
-    GreenSlider, BasePage, button, scroll_area, bar_card, side_panel, message_card, bar_entry, segmented, clear,
+    TEXT_SEC, TEXT_MUT, BORDER, ON_ACCENT, bind_tree, hover, GreenSlider, BasePage
 )
 from database.plants import df_plants as _df_plants, PANDAS_OK
 from models.recommendation import recommend_plants, analyze_environment_file
-
-PLANT_EMOJIS = {
-    "Monstera":"🌿","Snake plant":"🪴","Peace lily":"*","Spider plant":"*",
-    "Aloe vera":"*","Fiddle leaf fig":"*","Pothos":"*","ZZ plant":"*",
-    "Boston fern":"🌿","English ivy":"*","Lavender":"*","Rosemary":"🌱",
-    "Basil":"🌿","Orchid":"*","Cactus":"*","Succulent":"*",
-    "Rubber plant":"🌳","Dracaena":"*","Philodendron":"*","Calathea":"*",
-    "Jade plant":"*","Chinese money plant":"*","Bird of paradise":"*",
-    "Anthurium":"*","Peperomia":"*","Prayer plant":"*","Tradescantia":"*",
-    "String of pearls":"*","String of hearts":"*","Hoya":"*",
-    "Parlour palm":"*","Areca palm":"*","Money tree":"*","African violet":"*",
-    "Bromeliad":"*","Air plant":"*","Yucca":"*","Bird's nest fern":"*",
-    "Maidenhair fern":"🌿","Dieffenbachia":"🌿","Mint":"🍃","Thyme":"🌿",
-    "Sage":"🌿","Parsley":"🌿","Chives":"🌿","Lemon balm":"*","Sunflower":"*",
-    "Marigold":"*","Geranium":"*","Begonia":"*","Rose":"*","Pansy":"*",
-    "Primrose":"*","Cyclamen":"*","Cast iron plant":"🪴","Nerve plant":"🌿",
-    "Umbrella plant":"*","Weeping fig":"🌿","Croton":"*","Bamboo palm":"*",
-}
 
 
 class RecommendationSystemPage(BasePage):
@@ -50,7 +29,12 @@ class RecommendationSystemPage(BasePage):
         cols = tk.Frame(outer, bg=BG_MAIN)
         cols.pack(fill="both", expand=True)
 
-        left_inner = side_panel(cols, ACCENT, 330)
+        left = tk.Frame(cols, bg=BG_CARD, width=330, padx=0, pady=0)
+        left.pack(side="left", fill="y", padx=(0,14))
+        left.pack_propagate(False)
+        tk.Frame(left, bg=ACCENT, height=3).pack(fill="x")
+        left_inner = tk.Frame(left, bg=BG_CARD, padx=18, pady=16)
+        left_inner.pack(fill="both", expand=True)
 
         tk.Label(left_inner, text="Your Preferences", font=self.f_title,
                  bg=BG_CARD, fg=TEXT_PRI).pack(anchor="w", pady=(0,14))
@@ -83,8 +67,12 @@ class RecommendationSystemPage(BasePage):
         tk.Label(file_frame, text="Or load from light data file:",
                  font=self.f_small, bg=BG_CARD, fg=TEXT_SEC).pack(anchor="w")
         btn_row = tk.Frame(file_frame, bg=BG_CARD); btn_row.pack(fill="x", pady=(4,0))
-        button(btn_row, "📂 Choose File", self._load_light_file, ACCENT, ACCENT2,
-               padx=12, pady=5).pack(side="left")
+        file_btn = tk.Frame(btn_row, bg=ACCENT, cursor="hand2", padx=12, pady=5)
+        file_btn.pack(side="left")
+        tk.Label(file_btn, text="📂 Choose File", font=self.f_label,
+                 bg=ACCENT, fg=ON_ACCENT).pack()
+        bind_tree(file_btn, "<Button-1>", lambda e: self._load_light_file())
+        hover(file_btn, ACCENT, ACCENT2)
         self._file_info_var = tk.StringVar(value="")
         tk.Label(btn_row, textvariable=self._file_info_var,
                  font=("Segoe UI",8), bg=BG_CARD, fg=TEXT_MUT,
@@ -100,8 +88,25 @@ class RecommendationSystemPage(BasePage):
         self._space_var = tk.StringVar(value="any")
         space_btn_row   = tk.Frame(space_row_outer, bg=BG_CARD)
         space_btn_row.pack(fill="x")
-        segmented(space_btn_row, [("any","Any"),("flat","Flat"),("garden","Garden")],
-                  self._space_var, padx=14, pady=5, gap=6)
+        self._space_btns = {}
+        for val, label in [("any","Any"),("flat","Flat"),("garden","Garden")]:
+            is_active = (val == "any")
+            btn = tk.Frame(space_btn_row, bg=ACCENT if is_active else BG_GLASS,
+                           cursor="hand2", padx=14, pady=5)
+            btn.pack(side="left", padx=(0,6))
+            lbl = tk.Label(btn, text=label, font=self.f_small,
+                           bg=ACCENT if is_active else BG_GLASS,
+                           fg=ON_ACCENT if is_active else TEXT_SEC)
+            lbl.pack()
+            self._space_btns[val] = (btn, lbl)
+            def on_space(e, v=val):
+                self._space_var.set(v)
+                for k,(b,l) in self._space_btns.items():
+                    active = (k==v)
+                    b.configure(bg=ACCENT if active else BG_GLASS)
+                    l.configure(bg=ACCENT if active else BG_GLASS,
+                                fg=ON_ACCENT if active else TEXT_SEC)
+            bind_tree(btn, "<Button-1>", on_space)
 
         # Toggles
         toggles_row = tk.Frame(left_inner, bg=BG_CARD)
@@ -130,13 +135,20 @@ class RecommendationSystemPage(BasePage):
         tk.Label(left_inner, text="Existing plants (comma separated)",
                  font=self.f_small, bg=BG_CARD, fg=TEXT_SEC).pack(anchor="w", pady=(0,4))
         self._existing_var = tk.StringVar()
-        existing_frame, _ = bar_entry(left_inner, ACCENT,
-                                      {"fill": "x", "expand": True, "ipady": 7, "padx": (8,8)},
-                                      textvariable=self._existing_var)
+        existing_frame = tk.Frame(left_inner, bg=BG_GLASS)
         existing_frame.pack(fill="x")
+        tk.Frame(existing_frame, bg=ACCENT, width=3).pack(side="left", fill="y")
+        existing_entry = tk.Entry(existing_frame, textvariable=self._existing_var,
+                                  bg=BG_GLASS, fg=TEXT_PRI, insertbackground=ACCENT,
+                                  relief="flat", font=("Segoe UI",9))
+        existing_entry.pack(side="left", fill="x", expand=True, ipady=7, padx=(8,8))
 
-        button(left_inner, "Find Plants", self._run_search, ACCENT, ACCENT2,
-               font=("Segoe UI",10,"bold"), label_pady=10).pack(fill="x", pady=(14,0))
+        find_btn = tk.Frame(left_inner, bg=ACCENT, cursor="hand2")
+        find_btn.pack(fill="x", pady=(14,0))
+        tk.Label(find_btn, text="Find Plants", font=("Segoe UI",10,"bold"),
+                 bg=ACCENT, fg=ON_ACCENT, pady=10).pack()
+        bind_tree(find_btn, "<Button-1>", lambda e: self._run_search())
+        hover(find_btn, ACCENT, ACCENT2)
 
         right = tk.Frame(cols, bg=BG_MAIN)
         right.pack(side="left", fill="both", expand=True)
@@ -169,14 +181,16 @@ class RecommendationSystemPage(BasePage):
             messagebox.showerror("File Error", f"Could not read file:\n{e}")
 
     def _show_finder_empty(self):
-        clear(self._results_frame)
-        container = message_card(self._results_frame, ACCENT)
+        for w in self._results_frame.winfo_children(): w.destroy()
+        container = tk.Frame(self._results_frame, bg=BG_CARD, padx=20, pady=40)
+        container.pack(fill="both", expand=True)
+        tk.Frame(container, bg=ACCENT, height=3).pack(fill="x", pady=(0,20))
         tk.Label(container, text="🌱", font=("Segoe UI",40), bg=BG_CARD).pack(pady=(0,8))
         tk.Label(container, text="Set your preferences and click Find Plants.",
                  font=self.f_body, bg=BG_CARD, fg=TEXT_SEC, justify="center").pack()
 
     def _run_search(self):
-        clear(self._results_frame)
+        for w in self._results_frame.winfo_children(): w.destroy()
         user_prefs = {
             "water":    self._water_var.get(),
             "sunlight": self._sunlight_var.get(),
@@ -199,17 +213,45 @@ class RecommendationSystemPage(BasePage):
                      font=self.f_body, bg=BG_CARD, fg=TEXT_SEC).pack(pady=20)
             return
 
+        plant_emojis = {
+            "Monstera":"🌿","Snake plant":"🪴","Peace lily":"*","Spider plant":"*",
+            "Aloe vera":"*","Fiddle leaf fig":"*","Pothos":"*","ZZ plant":"*",
+            "Boston fern":"🌿","English ivy":"*","Lavender":"*","Rosemary":"🌱",
+            "Basil":"🌿","Orchid":"*","Cactus":"*","Succulent":"*",
+            "Rubber plant":"🌳","Dracaena":"*","Philodendron":"*","Calathea":"*",
+            "Jade plant":"*","Chinese money plant":"*","Bird of paradise":"*",
+            "Anthurium":"*","Peperomia":"*","Prayer plant":"*","Tradescantia":"*",
+            "String of pearls":"*","String of hearts":"*","Hoya":"*",
+            "Parlour palm":"*","Areca palm":"*","Money tree":"*","African violet":"*",
+            "Bromeliad":"*","Air plant":"*","Yucca":"*","Bird's nest fern":"*",
+            "Maidenhair fern":"🌿","Dieffenbachia":"🌿","Mint":"🍃","Thyme":"🌿",
+            "Sage":"🌿","Parsley":"🌿","Chives":"🌿","Lemon balm":"*","Sunflower":"*",
+            "Marigold":"*","Geranium":"*","Begonia":"*","Rose":"*","Pansy":"*",
+            "Primrose":"*","Cyclamen":"*","Cast iron plant":"🪴","Nerve plant":"🌿",
+            "Umbrella plant":"*","Weeping fig":"🌿","Croton":"*","Bamboo palm":"*",
+        }
         medal_colors = [ACCENT, BLUE, YELLOW, TEXT_SEC, TEXT_SEC]
 
-        _, scroll_frame = scroll_area(self._results_frame, BG_MAIN)
+        res_canvas = tk.Canvas(self._results_frame, bg=BG_MAIN, highlightthickness=0)
+        sb = tk.Scrollbar(self._results_frame, orient="vertical", command=res_canvas.yview)
+        res_canvas.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        res_canvas.pack(side="left", fill="both", expand=True)
+        scroll_frame = tk.Frame(res_canvas, bg=BG_MAIN)
+        win_id = res_canvas.create_window((0,0), window=scroll_frame, anchor="nw")
+        scroll_frame.bind("<Configure>", lambda e: res_canvas.configure(scrollregion=res_canvas.bbox("all")))
+        res_canvas.bind("<Configure>", lambda e: res_canvas.itemconfig(win_id, width=e.width))
 
         for rank, (name, score) in enumerate(results, 1):
             pct   = int(score*100)
-            emoji = PLANT_EMOJIS.get(name, "🌱")
+            emoji = plant_emojis.get(name, "🌱")
             mc    = medal_colors[rank-1]
 
-            card, inner = bar_card(scroll_frame, mc)
+            card = tk.Frame(scroll_frame, bg=BG_CARD, padx=0, pady=0)
             card.pack(fill="x", pady=(0,10))
+            tk.Frame(card, bg=mc, height=3).pack(fill="x")
+            inner = tk.Frame(card, bg=BG_CARD, padx=16, pady=12)
+            inner.pack(fill="both")
 
             top = tk.Frame(inner, bg=BG_CARD); top.pack(fill="x")
             left_info = tk.Frame(top, bg=BG_CARD); left_info.pack(side="left", fill="both", expand=True)

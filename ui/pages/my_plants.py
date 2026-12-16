@@ -1,14 +1,13 @@
 import os
+import json
 import random
 import tkinter as tk
 from tkinter import simpledialog, messagebox, filedialog
 
 from .theme import (
     BG_MAIN, BG_CARD, BG_CARD2, BG_GLASS, ACCENT, ACCENT2, BLUE, RED, YELLOW, TEXT_PRI,
-    TEXT_SEC, TEXT_MUT, BORDER,
+    TEXT_SEC, TEXT_MUT, BORDER, ON_ACCENT, APP_DIR, bind_tree, hover, BasePage
 )
-from .widgets import hover, BasePage, button, scroll_area, bar_card, clear
-from .storage import _load_plants_db, _save_plants_db
 
 _IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff"}
 SAMPLE_PLANTS = [
@@ -17,22 +16,30 @@ SAMPLE_PLANTS = [
 STATUS_COLOR = {"Optimal": ACCENT, "Low Light": RED, "Too Much Light": YELLOW}
 CALIBRACHOA_FOLDER = "/home/anastasija/Desktop/FERI/2 semester/pp/projekt/main/Calibrachoa"
 
+PLANTS_DB_PATH = os.path.join(APP_DIR, "plants_data.json")
 
 
-def _status_for(lux):
-    return "Optimal" if 300 <= lux <= 800 else ("Low Light" if lux < 300 else "Too Much Light")
+def _load_plants_db():
+    if os.path.exists(PLANTS_DB_PATH):
+        try:
+            with open(PLANTS_DB_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except: pass
+    return {}
 
-
-def _images_in(folder):
-    return sorted([os.path.join(folder, f) for f in os.listdir(folder)
-                   if os.path.splitext(f)[1].lower() in _IMG_EXTS])
-
+def _save_plants_db(data):
+    try:
+        with open(PLANTS_DB_PATH, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+    except Exception as ex:
+        print(f"[Plant DB] Save error: {ex}")
 
 def _init_calibrachoa_images(db):
     if "Calibrachoa" in db: return db
     folder = CALIBRACHOA_FOLDER
     if not os.path.isdir(folder): return db
-    images = _images_in(folder)
+    images = sorted([os.path.join(folder, f) for f in os.listdir(folder)
+                     if os.path.splitext(f)[1].lower() in _IMG_EXTS])
     if images:
         db["Calibrachoa"] = images
         _save_plants_db(db)
@@ -59,7 +66,11 @@ class MyPlantsPage(BasePage):
         icon_lbl = tk.Label(hdr_row, text="🪴", font=("Segoe UI",16), bg=BG_MAIN)
         icon_lbl.pack(side="left", padx=(6,0))
 
-        button(hdr_row, "+ Add Plant", self._add_plant, ACCENT, ACCENT2, padx=14, pady=6).pack(side="right")
+        add_btn = tk.Frame(hdr_row, bg=ACCENT, cursor="hand2", padx=14, pady=6)
+        add_btn.pack(side="right")
+        tk.Label(add_btn, text="+ Add Plant", font=self.f_label, bg=ACCENT, fg=ON_ACCENT).pack()
+        bind_tree(add_btn, "<Button-1>", lambda e: self._add_plant())
+        hover(add_btn, ACCENT, ACCENT2)
 
         tk.Label(self._outer, text="Manage your plants. Click the photo section to expand the gallery.",
                  font=self.f_small, bg=BG_MAIN, fg=TEXT_SEC).pack(anchor="w", pady=(0,12))
@@ -69,7 +80,19 @@ class MyPlantsPage(BasePage):
 
         list_outer = tk.Frame(self._outer, bg=BG_MAIN)
         list_outer.pack(fill="both", expand=True)
-        self._list_canvas, self._list_frame = scroll_area(list_outer, BG_MAIN, wheel=True)
+        self._list_canvas = tk.Canvas(list_outer, bg=BG_MAIN, highlightthickness=0)
+        scrollbar = tk.Scrollbar(list_outer, orient="vertical", command=self._list_canvas.yview)
+        self._list_canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        self._list_canvas.pack(side="left", fill="both", expand=True)
+        self._list_frame = tk.Frame(self._list_canvas, bg=BG_MAIN)
+        self._list_canvas_window = self._list_canvas.create_window((0,0), window=self._list_frame, anchor="nw")
+        self._list_frame.bind("<Configure>",
+            lambda e: self._list_canvas.configure(scrollregion=self._list_canvas.bbox("all")))
+        self._list_canvas.bind("<Configure>",
+            lambda e: self._list_canvas.itemconfig(self._list_canvas_window, width=e.width))
+        self._list_canvas.bind("<MouseWheel>",
+            lambda e: self._list_canvas.yview_scroll(-1*(e.delta//120),"units"))
         self._render_all()
 
     def _render_all(self):
@@ -77,7 +100,7 @@ class MyPlantsPage(BasePage):
         self._render_plant_list()
 
     def _render_stats(self):
-        clear(self._stats_frame)
+        for w in self._stats_frame.winfo_children(): w.destroy()
         total   = len(self._plants)
         optimal = sum(1 for p in self._plants if p["status"] == "Optimal")
         alerts  = total - optimal
@@ -86,15 +109,18 @@ class MyPlantsPage(BasePage):
             ("Optimal",      optimal, ACCENT, "✓"),
             ("Needs Attention", alerts, RED, "!")
         ]:
-            sc, inner = bar_card(self._stats_frame, color, padx=18, pady=10, inner_pack={})
+            sc = tk.Frame(self._stats_frame, bg=BG_CARD, padx=0, pady=0)
             sc.pack(side="left", padx=(0,10))
+            tk.Frame(sc, bg=color, height=3).pack(fill="x")
+            inner = tk.Frame(sc, bg=BG_CARD, padx=18, pady=10)
+            inner.pack()
             val_row = tk.Frame(inner, bg=BG_CARD)
             val_row.pack()
             tk.Label(val_row, text=str(val), font=("Segoe UI",22,"bold"), bg=BG_CARD, fg=color).pack(side="left")
             tk.Label(inner, text=label, font=self.f_small, bg=BG_CARD, fg=TEXT_SEC).pack()
 
     def _render_plant_list(self):
-        clear(self._list_frame)
+        for w in self._list_frame.winfo_children(): w.destroy()
         if not self._plants:
             tk.Label(self._list_frame, text="No plants yet. Click '+ Add Plant' above.",
                      font=self.f_body, bg=BG_MAIN, fg=TEXT_SEC).pack(pady=30)
@@ -179,7 +205,8 @@ class MyPlantsPage(BasePage):
     def _add_photo_folder(self, plant_name):
         folder = filedialog.askdirectory(title=f"Select photo folder for {plant_name}")
         if not folder: return
-        images = _images_in(folder)
+        images = sorted([os.path.join(folder, f) for f in os.listdir(folder)
+                         if os.path.splitext(f)[1].lower() in _IMG_EXTS])
         if not images:
             messagebox.showwarning("No Images", "The folder contains no supported image files."); return
         existing  = self._plants_db.get(plant_name, [])
@@ -210,16 +237,19 @@ class MyPlantsPage(BasePage):
             col_n = idx % cols; row_n = idx // cols
             cell = tk.Frame(grid, bg=BG_GLASS, padx=3, pady=3, cursor="hand2")
             cell.grid(row=row_n, column=col_n, padx=4, pady=4, sticky="nw")
-            if pil_ok and path not in self._thumb_cache:
-                try:
-                    img = Image.open(path); img.thumbnail((self.THUMB_W, self.THUMB_H))
-                    self._thumb_cache[path] = ImageTk.PhotoImage(img)
-                except Exception: self._thumb_cache[path] = None
-            tk_img = self._thumb_cache.get(path) if pil_ok else None
-            if tk_img:
-                lbl_img = tk.Label(cell, image=tk_img, bg=BG_GLASS)
-                lbl_img.pack()
-                lbl_img.bind("<Double-Button-1>", lambda e, p=path: self._open_image(p))
+            if pil_ok:
+                if path not in self._thumb_cache:
+                    try:
+                        img = Image.open(path); img.thumbnail((self.THUMB_W, self.THUMB_H))
+                        self._thumb_cache[path] = ImageTk.PhotoImage(img)
+                    except: self._thumb_cache[path] = None
+                tk_img = self._thumb_cache.get(path)
+                if tk_img:
+                    lbl_img = tk.Label(cell, image=tk_img, bg=BG_GLASS)
+                    lbl_img.pack()
+                    lbl_img.bind("<Double-Button-1>", lambda e, p=path: self._open_image(p))
+                else:
+                    tk.Label(cell, text="?", font=("Segoe UI",16), bg=BG_GLASS, fg=TEXT_MUT, width=6, height=3).pack()
             else:
                 tk.Label(cell, text="?", font=("Segoe UI",16), bg=BG_GLASS, fg=TEXT_MUT, width=6, height=3).pack()
             fname = os.path.basename(path)
@@ -249,8 +279,9 @@ class MyPlantsPage(BasePage):
         if not name: return
         loc  = simpledialog.askstring("Add Plant", "Location (e.g. Living Room):") or "Unknown"
         lux  = random.randint(200, 900)
+        status = "Optimal" if 300 <= lux <= 800 else ("Low Light" if lux < 300 else "Too Much Light")
         self._plants.append({"name": name, "emoji": "🌱", "location": loc,
-                              "status": _status_for(lux), "lux": lux, "days": 0})
+                              "status": status, "lux": lux, "days": 0})
         self._render_all()
 
     def _remove_plant(self, plant):
@@ -262,5 +293,5 @@ class MyPlantsPage(BasePage):
     def _simulate_reading(self, plant):
         lux = random.randint(150, 950)
         plant["lux"]    = lux
-        plant["status"] = _status_for(lux)
+        plant["status"] = ("Optimal" if 300 <= lux <= 800 else ("Low Light" if lux < 300 else "Too Much Light"))
         self._render_all()

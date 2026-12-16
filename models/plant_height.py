@@ -14,25 +14,6 @@ def _load_rgb(img_path):
         raise ValueError(f"Could not read the image: {ex}")
     return img
 
-
-def _result(img, plant_top_row, pot_top_row, pot_bottom_row, pixels_per_cm):
-    """Shared result dict for both height models."""
-    plant_px        = pot_top_row - plant_top_row
-    plant_height_cm = plant_px / pixels_per_cm if plant_px > 0 else 0.0
-
-    return {
-        "height_cm":   float(plant_height_cm),
-        "image":       img,
-        "orientation": "horizontal",
-        "lines": [
-            (plant_top_row,  "cyan",   "Plant top"),
-            (pot_top_row,    "lime",   "Pot top"),
-            (pot_bottom_row, "orange", "Pot base"),
-        ],
-        "span": (plant_top_row, pot_top_row),
-    }
-
-
 # Model 1: colour / HSV
 def measure_plant_height_color(img_path, pot_height_cm=9.0):
     img = _load_rgb(img_path)
@@ -88,7 +69,20 @@ def measure_plant_height_color(img_path, pot_height_cm=9.0):
     green_active = np.where(green_above > green_thresh)[0]
     plant_top_row = int(green_active[0]) if len(green_active) > 0 else 0
 
-    return _result(img, plant_top_row, pot_top_row, pot_bottom_row, pixels_per_cm)
+    plant_px        = pot_top_row - plant_top_row
+    plant_height_cm = plant_px / pixels_per_cm if plant_px > 0 else 0.0
+
+    return {
+        "height_cm":   float(plant_height_cm),
+        "image":       img,
+        "orientation": "horizontal",
+        "lines": [
+            (plant_top_row,  "cyan",   "Plant top"),
+            (pot_top_row,    "lime",   "Pot top"),
+            (pot_bottom_row, "orange", "Pot base"),
+        ],
+        "span": (plant_top_row, pot_top_row),
+    }
 
 # Model 2: edge / Sobel (robust, row-profile)
 def measure_plant_height_edge(img_path, pot_height_cm=9.0):
@@ -154,4 +148,17 @@ def measure_plant_height_edge(img_path, pot_height_cm=9.0):
     active = np.where(above > above.max() * 0.12)[0]
     plant_top_row = int(active[0]) if active.size else 0
 
-    return _result(img, plant_top_row, pot_top_row, pot_bottom_row, pixels_per_cm)
+    plant_px        = pot_top_row - plant_top_row
+    plant_height_cm = plant_px / pixels_per_cm if plant_px > 0 else 0.0
+
+    return {
+        "height_cm":   float(plant_height_cm),
+        "image":       img,
+        "orientation": "horizontal",
+        "lines": [
+            (plant_top_row,  "cyan",   "Plant top"),
+            (pot_top_row,    "lime",   "Pot top"),
+            (pot_bottom_row, "orange", "Pot base"),
+        ],
+        "span": (plant_top_row, pot_top_row),
+    }
