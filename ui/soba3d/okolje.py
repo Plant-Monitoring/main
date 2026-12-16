@@ -17,7 +17,7 @@ from . import barve as b
 from .mere import SIRINA_SOBE, GLOBINA_SOBE, VISINA_STEN, ZADNJA_STENA_Z, LEVA_STENA_X  # noqa: F401
 from .pohistvo import (
     _knjizna_polica, _kavc, _slika, _stenski_svetilki, _talna_svetilka, _preproga,
-    _klubska_mizica, _pisalna_miza,
+    _klubska_mizica, _pisalna_miza, _polica_priporocil,
 )
 from .geometrija import material, kovina, kvader, valj, lezec_valj, krogla, okvir, skupina
 
@@ -49,6 +49,10 @@ def ustvari_sobo():
 
     soba.add(_preproga())
 
+    polica_prip, sidra_police = _polica_priporocil()
+    soba.add(polica_prip)
+    sidra["polica_priporocil"] = sidra_police
+    
     mizica, vrh_mizice = _klubska_mizica()
     soba.add(mizica)
     sidra["mizica"] = vrh_mizice

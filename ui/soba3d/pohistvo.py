@@ -11,7 +11,7 @@ import pygfx as gfx
 
 from . import barve as b
 from .geometrija import material, kovina, kvader, valj, lezec_valj, okvir, skupina
-from .mere import ZADNJA_STENA_Z, LEVA_STENA_X
+from .mere import ZADNJA_STENA_Z, LEVA_STENA_X, SIRINA_SOBE
 
 
 # ---------------------------------------------------------------- pohištvo
@@ -176,3 +176,38 @@ def _pisalna_miza():
     vrh = skupina("Sidro_pisalna_miza", (0, visina + 0.02, -0.15))
     miza.add(vrh)
     return miza, vrh
+
+def _polica_priporocil():
+    """Zidna polica na desni steni za top 5 priporočenih rastlin.
+    Vraća (skupina, [5 sidrnih grupa]) — svako sidro je mesto za jednu saksiju.
+    """
+    sirina, globina = 1.6, 0.22
+    y_spodaj, y_zgoraj = 1.30, 1.70
+    x_stene = SIRINA_SOBE / 2 - globina / 2 - 0.02   # ~2.87
+    z_sredina = 0.6
+
+    polica = skupina("PolicaPriporocil", (x_stene, 0, z_sredina))
+
+    # dve daske (donja i gornja)
+    for i, y in enumerate((y_spodaj, y_zgoraj)):
+        polica.add(kvader(f"DeskaPriporocil_{i}", globina, 0.03, sirina,
+                          material(b.BEZ_TEMNA, hrapavost=0.7), (0, y, 0)))
+
+    # zlatni nosači
+    for y in (y_spodaj, y_zgoraj):
+        for z in (-sirina/2 + 0.15, sirina/2 - 0.15):
+            polica.add(kvader("NosilecPriporocil", 0.03, 0.14, 0.14,
+                              kovina(b.ZLATA), (0, y - 0.08, z), senca=False))
+
+    # 5 mesta: 3 na donjoj, 2 na gornjoj
+    raspored = [
+        (y_spodaj + 0.02, -0.55), (y_spodaj + 0.02, 0.0), (y_spodaj + 0.02, 0.55),
+        (y_zgoraj + 0.02, -0.30), (y_zgoraj + 0.02, 0.30),
+    ]
+    sidra = []
+    for idx, (y, z) in enumerate(raspored):
+        sidro = skupina(f"SidroPriporocila_{idx}", (0, y, z))
+        polica.add(sidro)
+        sidra.append(sidro)
+
+    return polica, sidra

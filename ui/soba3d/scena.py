@@ -21,6 +21,7 @@ from .postavitev import postavi_modele
 from .prosojne_stene import nastavi_prosojno_steno
 from .soncni_cikel import SoncniCikel
 from .zalivalni_sistem import povezi_senzor_z_lonckom
+from .polica_priporocil import PolicaPriporocil
 
 ZACETNA_POZICIJA_KAMERE = (1.6, 5.0, 7.4)
 TOCKA_POGLEDA = (0.1, 0.7, -0.5)
@@ -60,6 +61,7 @@ class Scena3D:
         self.scena.add(self.dvorisce)
         self._dodaj_luci()
         self.modeli = postavi_modele(self.sidra)
+        self.polica_priporocil = PolicaPriporocil(self)
         povezi_senzor_z_lonckom(self)  # senzor vlage v zemlji lončka, kabli do škatle STM32
 
         # Kamera
@@ -134,6 +136,12 @@ class Scena3D:
         self.orbita.nastavi(cilj + smer * faktor, cilj)
         self.kamera_privzeta = True
         self.potrebuje_izris = True
+    # ------------------------------------------------------------ klik na ekran
+    def klik_na_ekran(self, x, y):
+        """Klik na 3D scenu (x, y u pikselima slike). Vraća dict sa podacima ili None."""
+        if hasattr(self, "polica_priporocil"):
+            return self.polica_priporocil.preveri_klik(x, y)
+        return None
 
     # ------------------------------------------------------------ interakcija z miško
     def zavrti(self, dx, dy):
