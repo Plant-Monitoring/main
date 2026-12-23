@@ -2,14 +2,13 @@
 
 Brezizgubna kompresija fotografij rastlin z algoritmom FLoCIC.
 
-| Korak | Modul | Avtor |
-|---|---|---|
-| 1. Napovedovanje (MED, JPEG-LS) | `predictor.py` | Anastasija Temova |
-| 2. Preslikava napak | `mapping.py` | Anastasija Temova |
-| 3. Kumulativne vsote | `mapping.py` | Anastasija Temova |
-| Barvni kanali in dekorelacija R − G, B − G | `color.py` | Anastasija Temova |
-| 4. Interpolativno kodiranje, BitWriter/BitReader, glava | – | David Boshevski |
-| Integracija v API/UI, CI testi, meritve | – | Damjan Milenković |
+| Korak | Modul |
+|---|---|
+| 1. Napovedovanje (MED, JPEG-LS) | `predictor.py` |
+| 2. Preslikava napak | `mapping.py` |
+| 3. Kumulativne vsote | `mapping.py` |
+| Barvni kanali in dekorelacija R − G, B − G | `color.py` |
+| 4. Interpolativno kodiranje, BitWriter/BitReader, glava | v pripravi |
 
 ## Uporaba
 
