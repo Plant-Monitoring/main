@@ -20,9 +20,23 @@ from cnn_detection import CNN_MODEL_PATH, detect_bytes
 import growth_prediction
 from growth_prediction import TORCH_OK, growth_model, color_model
 
-app = FastAPI(title="Plant Care Unified API", version="2.0.0")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+import asyncio
+import contextlib
+from contextlib import asynccontextmanager
+from mqtt_consumer import mqtt_consumer, latest_by_device, manager, mqtt_client, json, WebSocket, WebSocketDisconnect
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("[APP] lifespan startup — starting MQTT consumer")
+    task = asyncio.create_task(mqtt_consumer())
+    yield
+    print("[APP] lifespan shutdown — stopping MQTT consumer")
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+
+app = FastAPI(title="Plant Care Unified API", version="2.0.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 @app.get("/", include_in_schema=False)
 def root():
@@ -40,6 +54,23 @@ def health():
         },
     }
 
+@app.websocket("/ws/telemetry")
+async def ws_telemetry(ws: WebSocket):
+    await manager.connect(ws)
+    # optional: send the current snapshot immediately on connect
+    for dev, payload in latest_by_device.items():
+        await ws.send_json(payload)
+    try:
+        while True:
+            cmd = await ws.receive_json()
+            if mqtt_client is not None:
+                await mqtt_client.publish("esp32/unit01/cmd", json.dumps(cmd))
+    except WebSocketDisconnect:
+        manager.disconnect(ws)
+
+@app.get("/api/latest")
+def latest():
+    return latest_by_device
 
 @app.get("/recommend", include_in_schema=False)
 def recommend_help():
