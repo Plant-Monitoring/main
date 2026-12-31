@@ -1,5 +1,8 @@
 # Dockerizacija za Ubuntu / Linux (celoten sistem)
 
+> Ta različica odpre vmesnik kot okno X11 in deluje samo na Linuxu. Za Linux,
+> macOS in Windows uporabite `docker-compose.yml` (glej `README-docker.md`).
+
 Na Linuxu lahko v Dockerju poženemo tako API kot grafični vmesnik, ker lahko
 kontejner uporablja gostiteljev zaslon (X11) in USB naprave.
 
@@ -35,7 +38,7 @@ se ohranijo, ker je mapa `ui/` priklopljena kot volume.
 ## Senzor STM32 (po želji)
 
 V `docker-compose.ubuntu.yml` odkomentirajte razdelek `devices` in nastavite
-pravo napravo (preverite z `ls /dev/ttyUSB* /dev/ttyACM*`):
+pravo napravo ter `PLANT_SERIAL_PORT` (preverite z `ls /dev/ttyUSB* /dev/ttyACM*`):
 
 ```yaml
     devices:

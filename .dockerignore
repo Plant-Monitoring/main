@@ -1,11 +1,12 @@
-# Keep the image small and the GUI out of the API image
+# Keep the images small
 venv/
 **/venv/
 **/__pycache__/
 *.pyc
 docs/
+shared/
+STM_ESP_code/
 .git/
 .github/
 *.md
-*.json
-Calibrachoa/
+**/*.json

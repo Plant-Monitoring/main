@@ -1,7 +1,7 @@
 fastapi>=0.95.0
 uvicorn[standard]
 pandas
-numpy
+numpy<2.6   # 2.6 breaks the TensorFlow import
 Pillow
 python-multipart    # for file uploads
 tensorflow>=2.12.0  # EfficientNetB0 is included

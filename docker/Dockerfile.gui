@@ -1,21 +1,33 @@
-# ---- GUI image (Tkinter) — LINUX ONLY, via X11 ----
-# Not a cross-platform solution. On Windows/Mac you need an X server (VcXsrv /
-# XQuartz) and the experience is fragile. Prefer running the GUI natively.
+# ---- GUI image (Tkinter) for Linux, macOS and Windows hosts ----
+# The window is drawn on a virtual display inside the container and shown in the
+# browser through noVNC, so the host needs no X server.
 FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3-tk tk libx11-6 \
         mesa-vulkan-drivers libvulkan1 \
-        fonts-symbola fonts-noto-color-emoji \
+        fonts-dejavu-core fonts-symbola fonts-noto-color-emoji \
+        tigervnc-standalone-server openbox novnc websockify \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY docker/requirements-gui.txt .
 RUN pip install --no-cache-dir -r requirements-gui.txt
 
+# The trained CNN is optional (git-ignored): the wildcard copies it only if present
+COPY docker/gui-entrypoint.sh plant_health_cnn.kera[s] ./
 COPY ui/ ./ui/
 COPY models/ ./models/
 COPY database/ ./database/
+COPY Calibrachoa/ ./Calibrachoa/
 
-WORKDIR /app/ui
-CMD ["python", "main.py"]
+RUN printf '%s' '<meta http-equiv="refresh" content="0; url=vnc.html?autoconnect=true&resize=remote&reconnect=true">' \
+        > /usr/share/novnc/index.html \
+    && useradd --create-home plant \
+    && mkdir -p /data /shared /tmp/.X11-unix \
+    && chmod 1777 /tmp/.X11-unix \
+    && chown plant:plant /data
+
+USER plant
+EXPOSE 6080
+CMD ["bash", "/app/gui-entrypoint.sh"]

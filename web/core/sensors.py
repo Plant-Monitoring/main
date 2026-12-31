@@ -87,7 +87,7 @@ class SerialSensor:
             return
         while not self._stop.is_set():
             try:
-                with serial.Serial(self.port, self.baudrate, timeout=1) as ser:
+                with serial.serial_for_url(self.port, self.baudrate, timeout=1) as ser:
                     self.error = None
                     while not self._stop.is_set():
                         raw = ser.readline().decode("utf-8", errors="ignore")

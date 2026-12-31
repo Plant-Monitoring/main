@@ -27,6 +27,7 @@ from pages.growth import GrowthPage
 from pages.settings import SettingsPage
 from pages.soba3d import Soba3DPage
 from pages.sidebar import ShellMixin
+from pages.widgets import enable_mousewheel
 
 # Navigation
 NAV_ORDER = [
@@ -63,6 +64,8 @@ class PlantMonitor(ShellMixin, tk.Tk):
         self.configure(bg=BG_MAIN)
         self.resizable(True, True)
         self._is_fullscreen = False
+        if os.environ.get("PLANT_MAXIMIZED") == "1":   # fill the virtual screen in Docker
+            self.attributes("-zoomed", True)
 
         self.f_title = ("Segoe UI",13,"bold")
         self.f_body  = ("Segoe UI",9)
@@ -75,6 +78,7 @@ class PlantMonitor(ShellMixin, tk.Tk):
 
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.bind("<F11>", lambda e: self._toggle_fullscreen())
+        enable_mousewheel(self)
 
         self._build_shell()
         self._register_pages()

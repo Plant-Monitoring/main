@@ -1,5 +1,6 @@
 # Shared Tkinter building blocks used by all pages.
 # Colours are read from this module's globals, which apply_mode() keeps in sync with the theme.
+import sys
 import tkinter as tk
 
 from .theme import (
@@ -44,7 +45,27 @@ def button(parent, text, command, bg, hover_bg=None, fg=None, font=F_LABEL, labe
     return btn
 
 
-def scroll_area(parent, bg=None, wheel=False):
+def enable_mousewheel(root):
+    """Scroll the canvas under the pointer; wheel events differ on each OS."""
+    def on_wheel(event):
+        if event.num in (4, 5):                 # Linux / X11
+            steps = -1 if event.num == 4 else 1
+        elif sys.platform == "darwin":          # macOS: small deltas
+            steps = -event.delta
+        else:                                   # Windows: multiples of 120
+            steps = -int(event.delta / 120)
+        widget = root.winfo_containing(event.x_root, event.y_root)
+        while widget is not None:
+            if isinstance(widget, tk.Canvas) and widget.cget("yscrollcommand"):
+                if widget.yview() != (0.0, 1.0):
+                    widget.yview_scroll(steps, "units")
+                return
+            widget = widget.master
+    for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+        root.bind_all(sequence, on_wheel)
+
+
+def scroll_area(parent, bg=None):
     """Vertically scrollable frame. Returns (canvas, inner frame)."""
     bg = bg or BG_MAIN
     canvas = tk.Canvas(parent, bg=bg, highlightthickness=0)
@@ -56,8 +77,6 @@ def scroll_area(parent, bg=None, wheel=False):
     win_id = canvas.create_window((0, 0), window=inner, anchor="nw")
     inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
     canvas.bind("<Configure>", lambda e: canvas.itemconfig(win_id, width=e.width))
-    if wheel:
-        canvas.bind("<MouseWheel>", lambda e: canvas.yview_scroll(-1*(e.delta//120), "units"))
     return canvas, inner
 
 

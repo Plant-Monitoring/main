@@ -4,29 +4,36 @@ import tkinter as tk
 from tkinter import messagebox, filedialog
 
 import numpy as np
-import matplotlib.pyplot as plt
 
 from .theme import (
-    BG_MAIN, BG_CARD, BG_CARD2, BG_GLASS, ACCENT, ACCENT2, BLUE, ORANGE,
+    BG_MAIN, BG_CARD, BG_CARD2, BG_GLASS, ACCENT, ACCENT2, BLUE, BLUE2, ORANGE,
     TEXT_PRI, TEXT_SEC, TEXT_MUT, ON_ACCENT,
 )
 from .widgets import bind_tree, hover, BasePage, scroll_area, bar_card, stripe_banner
 from .storage import _load_history_db, _save_history_db, _prune_old_entries
 from .plant_height_section import PlantHeightSection
 from . import charts
+from models.serial_sensor import SerialSensor
 
 
 class DashboardPage(PlantHeightSection, BasePage):
     def _build(self):
         self._chart_canvas = None
         self._data = []
+
+        # Live STM32 reading
+        self._sensor = None
+        self._sensor_job = None
+        self._sensor_drawn = 0
+        self._unit_var = tk.StringVar(value="lx")
+        self.bind("<Destroy>", self._on_destroy)
+
         self._file_label_var = tk.StringVar(value="")
         self.avg_var = tk.StringVar(value="—")
         self.max_var = tk.StringVar(value="—")
         self.min_var = tk.StringVar(value="—")
 
-        outer_canvas, pad = scroll_area(self, wheel=True)
-        pad.bind("<MouseWheel>", lambda e: outer_canvas.yview_scroll(-1*(e.delta//120),"units"))
+        _, pad = scroll_area(self)
 
         self._build_hero(pad)
         self._file_name_lbl = tk.Label(pad, textvariable=self._file_label_var,
@@ -44,7 +51,7 @@ class DashboardPage(PlantHeightSection, BasePage):
         hero_text.pack(side="left", fill="both", expand=True)
         tk.Label(hero_text, text=f"Good day, {self.app.username}",
                  font=("Segoe UI", 18, "bold"), bg=BG_GLASS, fg=TEXT_PRI).pack(anchor="w")
-        tk.Label(hero_text, text="Upload a light data file (.bin or .npz) to visualise your plant's readings.",
+        tk.Label(hero_text, text="Upload a light data file (.bin or .npz) or read the STM32 sensor live.",
                  font=self.f_small, bg=BG_GLASS, fg=TEXT_SEC).pack(anchor="w", pady=(2,0))
         file_btn = tk.Frame(hero, bg=ACCENT, cursor="hand2", padx=16, pady=0)
         file_btn.pack(side="right", fill="y")
@@ -52,6 +59,15 @@ class DashboardPage(PlantHeightSection, BasePage):
         tk.Label(file_btn, text="ADD FILE", font=("Segoe UI",8,"bold"), bg=ACCENT, fg=ON_ACCENT).pack()
         bind_tree(file_btn, "<Button-1>", lambda e: self._load_file())
         hover(file_btn, ACCENT, ACCENT2)
+
+        live_btn = tk.Frame(hero, bg=BLUE, cursor="hand2", padx=16, pady=0)
+        live_btn.pack(side="right", fill="y", padx=(0,8))
+        tk.Label(live_btn, text="📡", font=("Segoe UI",12), bg=BLUE, fg=ON_ACCENT).pack()
+        self._live_lbl = tk.Label(live_btn, text="LIVE SENSOR", font=("Segoe UI",8,"bold"),
+                                  bg=BLUE, fg=ON_ACCENT)
+        self._live_lbl.pack()
+        bind_tree(live_btn, "<Button-1>", lambda e: self._toggle_sensor())
+        hover(live_btn, BLUE, BLUE2)
 
     def _build_stats(self, pad):
         stats_row = tk.Frame(pad, bg=BG_MAIN)
@@ -68,7 +84,7 @@ class DashboardPage(PlantHeightSection, BasePage):
             val_row.pack(anchor="w", pady=(2,0))
             tk.Label(val_row, textvariable=var, font=("Segoe UI",26,"bold"),
                      bg=BG_CARD, fg=TEXT_PRI).pack(side="left")
-            tk.Label(val_row, text="lx", font=("Segoe UI",9), bg=BG_CARD,
+            tk.Label(val_row, textvariable=self._unit_var, font=("Segoe UI",9), bg=BG_CARD,
                      fg=TEXT_SEC).pack(side="left", padx=(4,0), pady=(8,0))
             tk.Label(inner, text=desc, font=("Segoe UI",7), bg=BG_CARD, fg=TEXT_MUT).pack(anchor="w")
 
@@ -80,7 +96,7 @@ class DashboardPage(PlantHeightSection, BasePage):
         chart_header.pack(fill="x")
         tk.Label(chart_header, text="Light Intensity Over Time", font=self.f_title,
                  bg=BG_CARD, fg=TEXT_PRI).pack(side="left")
-        tk.Label(chart_header, text="lux", font=("Segoe UI",8),
+        tk.Label(chart_header, textvariable=self._unit_var, font=("Segoe UI",8),
                  bg=BG_GLASS, fg=BLUE, padx=8, pady=3).pack(side="right")
 
         self._placeholder_frame = tk.Frame(chart_outer, bg=BG_CARD, height=220)
@@ -131,27 +147,74 @@ class DashboardPage(PlantHeightSection, BasePage):
             messagebox.showerror("File Error", f"Unable to read file:\n{ex}"); return
         if not data:
             messagebox.showwarning("No Data", "No numeric values were found in the file."); return
+        self._stop_sensor()
+        self._unit_var.set("lx")
         self._data = data
         fname = os.path.basename(path)
         self._file_label_var.set(f"  Loaded: {fname}  ({len(data):,} values)")
 
-        # Save to history
-        entry = {
-            "timestamp": datetime.datetime.now().isoformat(),
-            "filename":  fname,
-            "path":      path,
-            "values":    data[:2000],  # cap stored values
-        }
-        history = _load_history_db()
-        history.append(entry)
-        history = _prune_old_entries(history, days=10)
-        _save_history_db(history)
-
+        self._save_to_history(fname, path, data)
         self._update_stats()
         self._draw_chart()
+
+    def _save_to_history(self, name, path, values, unit="lx"):
+        history = _load_history_db()
+        history.append({
+            "timestamp": datetime.datetime.now().isoformat(),
+            "filename":  name,
+            "path":      path,
+            "unit":      unit,
+            "values":    values[:2000],  # cap stored values
+        })
+        _save_history_db(_prune_old_entries(history, days=10))
         # Refresh history page if it exists
-        if hasattr(self.app, "_pages") and "History" in self.app._pages:
+        if "History" in self.app._pages:
             self.app._pages["History"].refresh()
+
+    # Live STM32 reading
+    def _toggle_sensor(self):
+        if self._sensor:
+            self._stop_sensor()
+            return
+        self._sensor = SerialSensor().start()
+        self._sensor_drawn = 0
+        self._live_lbl.config(text="STOP")
+        self._poll_sensor()
+
+    def _poll_sensor(self):
+        sensor = self._sensor
+        text = sensor.status
+        if sensor.count:
+            text += f"  ·  {sensor.count} readings"
+        self._file_label_var.set(f"  STM32: {text}")
+        if sensor.count != self._sensor_drawn:
+            self._sensor_drawn = sensor.count
+            self._data = list(sensor.values.copy())[-300:]
+            self._unit_var.set(sensor.unit)
+            self._update_stats()
+            self._draw_chart()
+        self._sensor_job = self.after(1000, self._poll_sensor)
+
+    def _stop_sensor(self):
+        """Stop reading and keep the recording in the history."""
+        sensor, self._sensor = self._sensor, None
+        if sensor is None:
+            return
+        sensor.stop()
+        self.after_cancel(self._sensor_job)
+        self._live_lbl.config(text="LIVE SENSOR")
+        values = list(sensor.values.copy())
+        if values:
+            self._file_label_var.set(f"  STM32: stopped  ·  {sensor.count} readings")
+            self._save_to_history("STM32 live", "", values, sensor.unit)
+        else:
+            self._file_label_var.set("")
+
+    def _on_destroy(self, event):
+        if event.widget is self and self._sensor:
+            self._sensor.stop()
+            self.after_cancel(self._sensor_job)
+            self._sensor = None
 
     def _update_stats(self):
         d = self._data
@@ -165,8 +228,6 @@ class DashboardPage(PlantHeightSection, BasePage):
             self.avg_var.set("—"); self.max_var.set("—"); self.min_var.set("—")
 
     def _draw_chart(self):
-        if self._chart_canvas:
-            self._chart_canvas.get_tk_widget().destroy()
-            plt.close("all")
         self._placeholder_frame.pack_forget()
-        self._chart_canvas = charts.light_chart(self.chart_frame, self._data)
+        self._chart_canvas = charts.light_chart(
+            self.chart_frame, self._data, self._unit_var.get(), self._chart_canvas)

@@ -5,6 +5,7 @@ from .theme import (
     BG_MAIN, BG_CARD, BG_GLASS, ACCENT, ACCENT2, BLUE, RED, PURPLE, TEAL, ORANGE, TEXT_PRI,
     TEXT_SEC, TEXT_MUT, BORDER, BORDER2,
 )
+from models.detection import API_URL
 from .widgets import GreenSlider, BasePage, button, scroll_area, bar_card, stripe_banner, accent_header
 from .storage import USERS
 
@@ -102,7 +103,7 @@ class SettingsPage(BasePage):
         url_row = tk.Frame(api_inner, bg=BG_CARD); url_row.pack(fill="x", pady=(8,0))
         tk.Label(url_row, text="Default API endpoint", font=self.f_body, bg=BG_CARD, fg=TEXT_PRI).pack(anchor="w")
         tk.Label(url_row, text="Used by the Growth Prediction page", font=("Segoe UI",7), bg=BG_CARD, fg=TEXT_MUT).pack(anchor="w")
-        self._api_url_var = tk.StringVar(value="http://localhost:8000/fwd")
+        self._api_url_var = tk.StringVar(value=f"{API_URL}/growth")
         url_frame = tk.Frame(api_inner, bg=BG_GLASS); url_frame.pack(fill="x", pady=(6,0))
         tk.Frame(url_frame, bg=ORANGE, width=3).pack(side="left", fill="y")
         api_entry = tk.Entry(url_frame, textvariable=self._api_url_var,

@@ -1,8 +1,10 @@
 matplotlib
-numpy
+numpy<2.6   # 2.6 breaks the TensorFlow import
+pandas
 pillow
 scipy
 requests
+pyserial
 tensorflow>=2.12.0
 pygfx>=0.18
 rendercanvas>=2.0

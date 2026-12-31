@@ -51,7 +51,7 @@ class HistoryPage(BasePage):
 
         list_outer = tk.Frame(pad, bg=BG_SIDE)
         list_outer.pack(fill="both", expand=True)
-        self._hist_canvas, self._hist_list = scroll_area(list_outer, BG_SIDE, wheel=True)
+        self._hist_canvas, self._hist_list = scroll_area(list_outer, BG_SIDE)
 
     def _build_right(self):
         self._right_content = tk.Frame(self._right_pane, bg=BG_MAIN)
@@ -141,6 +141,7 @@ class HistoryPage(BasePage):
 
         data   = entry.get("values", [])
         fname  = entry.get("filename", "")
+        unit   = entry.get("unit", "lx")
         try:
             dt  = datetime.datetime.fromisoformat(entry["timestamp"])
             dt_str = dt.strftime("%d %b %Y at %H:%M")
@@ -159,9 +160,9 @@ class HistoryPage(BasePage):
         stats_row = tk.Frame(self._right_content, bg=BG_MAIN)
         stats_row.pack(fill="x", pady=(0,10))
         avg_v = sum(data)/len(data)
-        for label, val, color in [("AVG", f"{avg_v:.0f} lx", BLUE),
-                                   ("MAX", f"{max(data):.0f} lx", ACCENT),
-                                   ("MIN", f"{min(data):.0f} lx", ORANGE),
+        for label, val, color in [("AVG", f"{avg_v:.0f} {unit}", BLUE),
+                                   ("MAX", f"{max(data):.0f} {unit}", ACCENT),
+                                   ("MIN", f"{min(data):.0f} {unit}", ORANGE),
                                    ("SAMPLES", f"{len(data):,}", TEXT_SEC)]:
             sc, inner = bar_card(stats_row, color, padx=12, pady=8)
             sc.pack(side="left", padx=(0,8), fill="x", expand=True)
@@ -171,4 +172,4 @@ class HistoryPage(BasePage):
         chart_frame = tk.Frame(self._right_content, bg=BG_CARD)
         chart_frame.pack(fill="both", expand=True)
 
-        self._chart_canvas = charts.history_chart(chart_frame, data, fname)
+        self._chart_canvas = charts.history_chart(chart_frame, data, fname, unit)

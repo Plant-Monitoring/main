@@ -3,10 +3,10 @@ import os
 import json
 import datetime
 
-from .theme import APP_DIR
+from .theme import DATA_DIR
 
-HISTORY_DB     = os.path.join(APP_DIR, "history_data.json")
-PLANTS_DB_PATH = os.path.join(APP_DIR, "plants_data.json")
+HISTORY_DB     = os.path.join(DATA_DIR, "history_data.json")
+PLANTS_DB_PATH = os.path.join(DATA_DIR, "plants_data.json")
 
 # Users (in-memory accounts for this session)
 USERS = {

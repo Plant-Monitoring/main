@@ -7,6 +7,7 @@ from .theme import (
     BG_MAIN, BG_CARD, BG_GLASS, ACCENT, RED, YELLOW, TEAL, TEXT_PRI, TEXT_SEC, TEXT_MUT,
     BORDER,
 )
+from models.detection import API_URL
 from .widgets import (
     BasePage, button, bar_card, side_panel, message_card, bar_entry, segmented, clear,
 )
@@ -68,7 +69,7 @@ class GrowthPage(BasePage):
 
         api_row = tk.Frame(left_inner, bg=BG_CARD); api_row.pack(fill="x", pady=(0,10))
         tk.Label(api_row, text="API URL", font=self.f_small, bg=BG_CARD, fg=TEXT_SEC).pack(anchor="w", pady=(0,4))
-        self._api_url_var = tk.StringVar(value="http://localhost:5000/growth")
+        self._api_url_var = tk.StringVar(value=f"{API_URL}/growth")
         api_frame, _ = bar_entry(api_row, TEAL, {"fill": "x", "expand": True, "ipady": 6, "padx": (6,6)},
                                  textvariable=self._api_url_var)
         api_frame.pack(fill="x")

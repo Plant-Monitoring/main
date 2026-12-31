@@ -190,20 +190,15 @@ Vmesnik je na `http://localhost:8080`. Testi: `pytest -q web/tests`.
 
 ### Docker
 
-Celoten sistem (API, spletni in namizni vmesnik; namizni samo na Linuxu z X11):
+Celoten sistem (API, spletni in namizni vmesnik) na Linuxu, macOS in Windows:
 
 ```bash
-xhost +local:docker
-docker compose -f docker/docker-compose.ubuntu.yml up --build
+docker compose -f docker/docker-compose.yml up --build
 ```
 
-Samo API in spletni vmesnik (deluje tudi na macOS in Windows):
+Namizni vmesnik se odpre v brskalniku na `http://localhost:6080`, spletni na `http://localhost:8080`, API pa na vratih `8000`. Senzor STM32, deljenje datotek in težave: `docker/README-docker.md`.
 
-```bash
-docker compose -f docker/docker-compose.ubuntu.yml up --build api web
-```
-
-V Dockerju API teče na vratih `8000`, spletni vmesnik na `8080`. Več v `docker/README-docker-ubuntu.md`.
+Na Linuxu lahko namizni vmesnik odprete tudi kot okno X11: `docker/README-docker-ubuntu.md`.
 
 ## Upravljanje različic (struktura Git)
 

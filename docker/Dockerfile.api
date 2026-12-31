@@ -1,5 +1,5 @@
 # ---- API / backend image (FastAPI + models) ----
-# Targeted at Linux for this project. Uses the API's own requirements.txt so all
+# Uses the API's own requirements.txt so all
 # real dependencies are covered.
 FROM python:3.11-slim
 
@@ -16,7 +16,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Make sure the web server is present even if it's not pinned in requirements.txt
 RUN pip install --no-cache-dir "uvicorn[standard]" fastapi
 
-# Copy the code (GUI is excluded via .dockerignore)
+# The trained CNN is optional (git-ignored): the wildcard copies it only if present
+COPY API/requirements.txt plant_health_cnn.kera[s] ./
+
+# Copy the code
 COPY API/ ./API/
 COPY models/ ./models/
 COPY database/ ./database/

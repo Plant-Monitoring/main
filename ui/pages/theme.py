@@ -4,7 +4,9 @@ import tkinter.font as tkfont
 
 # Colour palettes (dark/light) and switching between them.
 APP_DIR   = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # .../ui
-_THEME_DB = os.path.join(APP_DIR, "theme_data.json")
+# Where the JSON files are kept (a volume in Docker)
+DATA_DIR  = os.environ.get("PLANT_DATA_DIR") or APP_DIR
+_THEME_DB = os.path.join(DATA_DIR, "theme_data.json")
 
 # Colour tokens that make up a palette
 _COLOR_KEYS = [

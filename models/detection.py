@@ -4,7 +4,7 @@ import threading
 import numpy as np
 
 # FastAPI backend URL
-API_URL = "http://127.0.0.1:5000"
+API_URL = os.environ.get("PLANT_API_URL", "http://127.0.0.1:5000").rstrip("/")
 
 # Where a fine-tuned model would live (project root, next to main.py)
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))

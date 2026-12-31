@@ -1,4 +1,5 @@
-# Full stack: API + web UI (any OS) + Tkinter GUI (Linux/X11 only).
+# Ubuntu / Linux only: the GUI opens as a native X11 window instead of in the browser.
+# For every OS (Linux, macOS, Windows) use docker-compose.yml.
 # This file lives in docker/, so the build context ".." points to the repo root.
 # Run from the repository root:
 #   xhost +local:docker
@@ -22,8 +23,13 @@ services:
       dockerfile: docker/Dockerfile.gui
     # Host networking so the GUI reaches the API on localhost:8000 and X11 is simple
     network_mode: host
+    user: root
+    working_dir: /app/ui
+    command: ["python", "main.py"]
     environment:
       - DISPLAY=${DISPLAY}
+      - PLANT_API_URL=http://localhost:8000
+      # - PLANT_SERIAL_PORT=/dev/ttyACM0
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix      # share the host display
       - ../ui:/app/ui                      # persist JSON data, reflect code

@@ -7,6 +7,7 @@ from .theme import (
     BG_MAIN, BG_CARD, BG_CARD2, BG_GLASS, ACCENT, ACCENT2, BLUE, RED, YELLOW, TEXT_PRI,
     TEXT_SEC, TEXT_MUT, BORDER,
 )
+from .theme import APP_DIR
 from .widgets import hover, BasePage, button, scroll_area, bar_card, clear
 from .storage import _load_plants_db, _save_plants_db
 
@@ -15,7 +16,7 @@ SAMPLE_PLANTS = [
     {"name": "Calibrachoa", "emoji": "🌸", "location": "Garden", "status": "Optimal", "lux": 720, "days": 1},
 ]
 STATUS_COLOR = {"Optimal": ACCENT, "Low Light": RED, "Too Much Light": YELLOW}
-CALIBRACHOA_FOLDER = "/home/anastasija/Desktop/FERI/2 semester/pp/projekt/main/Calibrachoa"
+CALIBRACHOA_FOLDER = os.path.join(os.path.dirname(APP_DIR), "Calibrachoa")
 
 
 
@@ -69,7 +70,7 @@ class MyPlantsPage(BasePage):
 
         list_outer = tk.Frame(self._outer, bg=BG_MAIN)
         list_outer.pack(fill="both", expand=True)
-        self._list_canvas, self._list_frame = scroll_area(list_outer, BG_MAIN, wheel=True)
+        self._list_canvas, self._list_frame = scroll_area(list_outer, BG_MAIN)
         self._render_all()
 
     def _render_all(self):
