@@ -15,3 +15,4 @@ web/data/
 STM_ESP_code/stm/build
 shared/*
 !shared/README.md
+.DS_Store
